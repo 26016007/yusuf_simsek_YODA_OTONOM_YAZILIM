@@ -1,3 +1,8 @@
+import json
+
+DOSYA = "hesaplar.json"
+
+
 class Hesap:
     def __init__(self, sahip, numara, bakiye=0):
         self.sahip = sahip
@@ -48,8 +53,43 @@ def sayi_al(mesaj):
             print("Lütfen geçerli bir sayı giriniz.")
 
 
-def main():
+def kaydet(hesaplar):
+    veri = {}
+    for no, hesap in hesaplar.items():
+        veri[str(no)] = {
+            "sahip": hesap.sahip,
+            "bakiye": hesap.bakiye,
+            "gecmis": hesap.gecmis,
+        }
+    try:
+        with open(DOSYA, "w", encoding="utf-8") as dosya:
+            json.dump(veri, dosya, ensure_ascii=False, indent=2)
+    except OSError:
+        print("Hata: Kayıt dosyasına yazılamadı.")
+
+
+def yukle():
+    try:
+        with open(DOSYA, "r", encoding="utf-8") as dosya:
+            veri = json.load(dosya)
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError:
+        print("Hata: Kayıt dosyası bozuk, boş başlanıyor.")
+        return {}
+
     hesaplar = {}
+    for no, bilgi in veri.items():
+        hesap = Hesap(bilgi["sahip"], int(no), bilgi["bakiye"])
+        hesap.gecmis = bilgi.get("gecmis", [])
+        hesaplar[int(no)] = hesap
+    return hesaplar
+
+
+def main():
+    hesaplar = yukle()
+    if hesaplar:
+        print(f"{len(hesaplar)} hesap kayıt dosyasından yüklendi.")
     while True:
         print("\n1. Hesap aç")
         print("2. Para yatır")
@@ -71,6 +111,7 @@ def main():
                 continue
             hesaplar[numara] = Hesap(sahip, numara)
             print("Hesap açıldı.")
+            kaydet(hesaplar)
         elif secim == 2:
             numara = sayi_al("Hesap numarası: ")
             hesap = hesap_bul(hesaplar, numara)
@@ -78,6 +119,7 @@ def main():
                 continue
             tutar = sayi_al("Yatırılacak tutar: ")
             print(hesap.para_yatir(tutar))
+            kaydet(hesaplar)
         elif secim == 3:
             numara = sayi_al("Hesap numarası: ")
             hesap = hesap_bul(hesaplar, numara)
@@ -85,6 +127,7 @@ def main():
                 continue
             tutar = sayi_al("Çekilecek tutar: ")
             print(hesap.para_cek(tutar))
+            kaydet(hesaplar)
         elif secim == 4:
             numara = sayi_al("Hesap numarası: ")
             hesap = hesap_bul(hesaplar, numara)
@@ -98,6 +141,7 @@ def main():
                 continue
             print(hesap.gecmis_dok())
         elif secim == 0:
+            kaydet(hesaplar)
             print("Çıkılıyor...")
             break
         else:
