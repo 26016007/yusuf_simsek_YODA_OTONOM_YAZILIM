@@ -1,0 +1,10 @@
+import cv2
+img = cv2.imread("ornek_resim.jpg")
+print("shape:", img.shape)
+print("yükseklik:", img.shape[0])
+print("genişlik:", img.shape[1])
+print("kanal:", img.shape[2])
+print("sol üst pixel:", img[0,0])
+print("orta pixel:", img[240,256])
+gri = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+print("grisahpe:", gri.shape)
