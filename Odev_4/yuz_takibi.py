@@ -30,6 +30,10 @@ def en_buyuk_yuz(yuzler):
             en_buyuk = (x, y, w, h)
 
     return en_buyuk    
+def merkez_hesapla(x, y, w, h):
+    cx = x + w // 2
+    cy = y + h // 2
+    return cx, cy
 def main():
     kaynak = kaynak_ac(VIDEO_YOLU)
 
@@ -55,6 +59,10 @@ def main():
         if yuz is not None:
             (x, y, w, h) = yuz
             cv2.rectangle(kare, (x, y), (x + w, y + h), (0, 255, 0), 2)
+            cx, cy = merkez_hesapla(x, y, w, h)
+            cv2.circle(kare, (cx,cy), 5, (0,0,255), 2)
+            cv2.putText(kare, f"Merkez: ({cx}, {cy})", (10, 30),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
         cv2.imshow("Yuz Takibi", kare)
 
         if cv2.waitKey(1) & 0xFF == ord("q"):
