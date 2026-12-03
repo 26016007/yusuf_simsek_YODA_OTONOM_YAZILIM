@@ -30,31 +30,12 @@ def en_buyuk_yuz(yuzler):
         if w * h > en_buyuk[2] * en_buyuk[3]:
             en_buyuk = (x, y, w, h)
 
-    return en_buyuk    
+    return en_buyuk
 def merkez_hesapla(x, y, w, h):
     cx = x + w // 2
     cy = y + h // 2
     return cx, cy
-def main():
-    kaynak = kaynak_ac(VIDEO_YOLU)
-
-    if kaynak is None:
-        return
-    
-    print("genişlik", int(kaynak.get(cv2.CAP_PROP_FRAME_WIDTH)))
-    print("Yükseklik", int(kaynak.get(cv2.CAP_PROP_FRAME_HEIGHT)))
-    print("fps", int(kaynak.get(cv2.CAP_PROP_FPS)))
-    kare_sayisi = int(kaynak.get(cv2.CAP_PROP_FRAME_COUNT))
-    print("kare sayısı", kare_sayisi)
-    if kare_sayisi > 0:
-        fps = kaynak.get(cv2.CAP_PROP_FPS)
-        gecikme = int(1000 / fps) if fps > 0 else 33
-    else:
-        gecikme = 1
-    tanimlayici = tanimlayici_yukle()
-    if tanimlayici is None:
-        kaynak.release()
-        return
+def yuz_takip(kaynak, tanimlayici, gecikme):
     baslangic = None
     while True:
         okundu, kare = kaynak.read()
@@ -88,8 +69,35 @@ def main():
 
         if cv2.waitKey(gecikme) & 0xFF == ord("q"):
             break
-    kaynak.release()
-    cv2.destroyAllWindows()
-    
+def main():
+    kaynak = kaynak_ac(VIDEO_YOLU)
+
+    if kaynak is None:
+        return
+    try:
+
+        print("genişlik", int(kaynak.get(cv2.CAP_PROP_FRAME_WIDTH)))
+        print("Yükseklik", int(kaynak.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        print("fps", int(kaynak.get(cv2.CAP_PROP_FPS)))
+
+        kare_sayisi = int(kaynak.get(cv2.CAP_PROP_FRAME_COUNT))
+        print("kare sayısı", kare_sayisi)
+
+        if kare_sayisi > 0:
+            fps = kaynak.get(cv2.CAP_PROP_FPS)
+            gecikme = int(1000 / fps) if fps > 0 else 33
+        else:
+            gecikme = 1
+
+        tanimlayici = tanimlayici_yukle()
+        if tanimlayici is None:
+            return
+
+        yuz_takip(kaynak, tanimlayici, gecikme)
+    finally:
+        kaynak.release()
+        cv2.destroyAllWindows()
+        print("Kaynak serbest bırakıldı.")
+
 if __name__ == "__main__":
     main()
