@@ -1,4 +1,5 @@
 import cv2
+import time
 
 VIDEO_YOLU = "test_video.mp4"
 
@@ -43,11 +44,18 @@ def main():
     print("genişlik", int(kaynak.get(cv2.CAP_PROP_FRAME_WIDTH)))
     print("Yükseklik", int(kaynak.get(cv2.CAP_PROP_FRAME_HEIGHT)))
     print("fps", int(kaynak.get(cv2.CAP_PROP_FPS)))
-    print("kare sayısı", int(kaynak.get(cv2.CAP_PROP_FRAME_COUNT)))
+    kare_sayisi = int(kaynak.get(cv2.CAP_PROP_FRAME_COUNT))
+    print("kare sayısı", kare_sayisi)
+    if kare_sayisi > 0:
+        fps = kaynak.get(cv2.CAP_PROP_FPS)
+        gecikme = int(1000 / fps) if fps > 0 else 33
+    else:
+        gecikme = 1
     tanimlayici = tanimlayici_yukle()
     if tanimlayici is None:
         kaynak.release()
         return
+    baslangic = None
     while True:
         okundu, kare = kaynak.read()
         if not okundu:
@@ -63,9 +71,22 @@ def main():
             cv2.circle(kare, (cx,cy), 5, (0,0,255), 2)
             cv2.putText(kare, f"Merkez: ({cx}, {cy})", (10, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
+            if baslangic is None:
+                baslangic = time.time()
+        else:
+            baslangic = None
+        if baslangic is None:
+            gecen = 0.0
+        else:
+            gecen = time.time() - baslangic
+
+        metin = f"Sure: {gecen:.1f} sn"
+        (tw, _), _ = cv2.getTextSize(metin, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)
+        cv2.putText(kare, metin, (kare.shape[1] - tw - 10, 30),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 0), 2)
         cv2.imshow("Yuz Takibi", kare)
 
-        if cv2.waitKey(1) & 0xFF == ord("q"):
+        if cv2.waitKey(gecikme) & 0xFF == ord("q"):
             break
     kaynak.release()
     cv2.destroyAllWindows()
