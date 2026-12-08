@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+
+# Kisisel / gecici dosyalar
+yusmek.txt
+.vscode/
+
+# Veri seti ve egitim ciktilari repoya girmez (PDF: buyuk dosyalar)
+Proje/veri/dataset/
+Proje/veri/ham/
+Proje/veri/runs/
+Proje/model/runs/
