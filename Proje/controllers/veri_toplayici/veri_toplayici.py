@@ -22,6 +22,8 @@ Ortam degiskenleri:
                             0 = sinirsiz)
     VERI_TEKRAR_ARALIGI   : ayni tabela kumesi icin en kisa kayit araligi,
                             sn (varsayilan 0.4; 0 = tekrar filtresi kapali)
+    VERI_SIRA_BASLANGIC   : dosya adindaki sira numarasinin baslangici
+                            (varsayilan 0; coklu kosuda cakismayi onler)
 
 Cikti:
     <VERI_KLASORU>/images/kare_<sira>_<zaman>.jpg
@@ -80,6 +82,8 @@ VERI_ARALIGI = max(1, int(round(_env_sayi("VERI_ARALIGI", 5.0))))
 VERI_SADECE_ETIKETLI = _env_bayrak("VERI_SADECE_ETIKETLI", True)
 VERI_HEDEF = max(0, int(round(_env_sayi("VERI_HEDEF", 320.0))))
 VERI_TEKRAR_ARALIGI = max(0.0, _env_sayi("VERI_TEKRAR_ARALIGI", 0.4))
+# Coklu kosuda dosya adlari cakismasin diye sira numarasi buradan baslar
+VERI_SIRA_BASLANGIC = max(0, int(round(_env_sayi("VERI_SIRA_BASLANGIC", 0.0))))
 
 _ham_klasor = os.environ.get("VERI_KLASORU", "").strip()
 if _ham_klasor:
@@ -373,7 +377,8 @@ def ana():
                     and (zaman - son_kayit_zamani) < VERI_TEKRAR_ARALIGI:
                 kaydet = False
             if kaydet:
-                yazilan = kare_kaydet(kare, kamera, zaman, kaydedilen)
+                yazilan = kare_kaydet(kare, kamera, zaman,
+                                      VERI_SIRA_BASLANGIC + kaydedilen)
                 if yazilan is not None:
                     kaydedilen += 1
                     etiketli += yazilan

@@ -12,3 +12,6 @@ veri/labels/
 # Video ve egitim ciktilari
 *.mp4
 runs/
+veri/dataset/
+*.pyc
+yolov8n.pt
