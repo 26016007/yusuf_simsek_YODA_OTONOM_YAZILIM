@@ -1,34 +1,62 @@
 """Serit cizgilerini bulur ve aracin serit merkezinden sapmasini hesaplar.
 
 Adimlar (odevde istendigi gibi):
-  1. Renk esigi  : HSV ile asfalt / boyali cizgi / cirmin ayrilmasi
-  2. ROI         : yalnizca ufuk altindaki, kaputun ustundeki bant
-  3. Cizgi uydurma: her iki kenar icin saglam (aykirilara dayanikli) dogru
+  1. Renk esigi   : HSV ile asfalt / boyali cizgi / cirmin ayrilmasi
+  2. ROI          : yalnizca ufuk altindaki, kaputun ustundeki bant
+  3. Cizgi uydurma: aracin kullandigi (sag) seridin SOL siniri orta kesikli
+                    cizgi, SAG siniri asfaltin sag kenaridir; her ikisi icin
+                    ROI boyunca toplanan noktalara aykirilara dayanikli
+                    dogru uydurulur
   4. Perspektif   : ayni maskeden kus bakisi goruntusu uretilir
 
-Metrik kalibrasyona gerek kalmamasin diye sapma "yarim serit genisligi"
-birimiyle verilir: olcum satirinda orta kesikli cizgi ile asfaltin sag
-kenari arasinin ortasi serit merkezidir. Arac tam ortadaysa bu nokta
-goruntunun yatay merkezine dusur.
+Neden "orta cizgi + sag kenar"?
+    Parkurun yarisi 15 m yaricapli virajlardan olustugu icin yolun SOL
+    kenari kamera goruntusunde neredeyse her zaman ekranin disinda kalir.
+    Iki kenari birlikte arayan yaklasim bu yuzden virajlarda olcumu
+    kaybediyordu. Orta kesikli cizgi ile sag kenar ise virajlarda da
+    gorunur; ikisi arasindaki uzaklik dogrudan serit genisligidir.
+
+Neden satir satir degil dogru uydurma?
+    Kesikli cizgi bazi satirlarda hic gorunmez (cizgi bosluklari). Tek bir
+    satira bakmak bu yuzden kirilgan. Tum ROI'deki noktalara dogru uydurup
+    bunu olcum satirinda degerlendirmek bosluklara karsi dayaniklidir.
+    Cizgi ekranin disina ciksa bile dogru negatif/buyuk x verebilir; bu
+    geometrik olarak dogrudur, bu yuzden kirpilmaz.
+
+Sapma:
+    serit merkezi = (orta_x + sag_x) / 2
+    yarim serit   = (sag_x - orta_x) / 2
+    hata = (serit merkezi - goruntu merkezi) / yarim serit
+Hata +1 ise arac sag kenara degmis, -1 ise orta cizgiye degmis demektir.
+
+Isaret kurali (Webots + dogrulanmis): goruntude sag = u buyuk = aracin
+sagi; pozitif direksiyon acisi araci saga dondurur. Bu yuzden hata
+pozitifse saga donulur.
 """
 import cv2
 import numpy as np
 
 import ayarlar
 
+# Hata sinirlari: olcum bozulsa bile kontrolcu uc deger gormesin
+HATA_SINIRI = 2.0
+EGIM_SINIRI = 3.0
+
 
 class SeritBilgisi(object):
     """Bir kare icin serit algilama sonucu."""
 
     def __init__(self, gecerli=False, hata=0.0, egim=0.0,
-                 cizgi_x=None, kenar_x=None, kus_bakisi=None, boyama=None):
+                 orta_x=None, sag_x=None, kus_bakisi=None, boyama=None,
+                 satir=None):
         self.gecerli = gecerli
-        self.hata = hata          # + sola, - saga gitmesi gerektigini soylar
-        self.egim = egim          # seridin goruntudaki yatay degisimi (bakis)
-        self.cizgi_x = cizgi_x
-        self.kenar_x = kenar_x
+        self.hata = hata          # + ise serit merkezi sagda, saga donulmeli
+        self.egim = egim          # + ise yol ileride saga kivriliyor
+        self.orta_x = orta_x      # orta kesikli cizginin olcum satirindaki x'i
+        self.sag_x = sag_x        # sag asfalt kenarinin olcum satirindaki x'i
         self.kus_bakisi = kus_bakisi
         self.boyama = boyama      # hata durumlarinda aciklama metni
+        self.satir = satir        # sapmanin olculdugu satir
 
 
 def _maskeler(kare):
@@ -49,16 +77,50 @@ def _maskeler(kare):
     return asfalt, cizgi
 
 
-def _dogru_uyarla(pikseller, en_az=15):
-    """pikseller [(satir, sutun), ...] icin x = a*y + b dogrusunu uydurur."""
-    if pikseller is None or len(pikseller) < en_az:
+def _sag_kenar(asfalt_satir):
+    """Satirdaki asfaltin sag ucunu dondurur; yoksa None."""
+    idx = np.where(asfalt_satir > 0)[0]
+    if len(idx) < ayarlar.MIN_ASFALT_GENISLIK:
         return None
-    y = np.asarray(pikseller, dtype=float)[:, 0]
-    x = np.asarray(pikseller, dtype=float)[:, 1]
+    kopukluk = np.where(np.diff(idx) > ayarlar.ASFALT_BOSLUK_PIKSEL)[0] + 1
+    parca = max(np.split(idx, kopukluk), key=len)
+    if len(parca) < ayarlar.MIN_ASFALT_GENISLIK:
+        return None
+    return float(parca[-1])
+
+
+def _cizgi_noktalari(cizgi_satir, sag_x):
+    """Satirdaki orta cizgi kumelerinin merkezlerini dondurur.
+
+    Sag sinirdan `SAG_KENAR_PAYI` kadar iceride kalan kumeler orta cizgi
+    adayidir; en sagdaki alinir (kameranin saginda tek orta cizgi vardir).
+    """
+    idx = np.where(cizgi_satir > 0)[0]
+    if len(idx) < ayarlar.MIN_CIZGI_NOKTA:
+        return None
+    kopukluk = np.where(np.diff(idx) > 6)[0] + 1
+    aday = None
+    for parca in np.split(idx, kopukluk):
+        if len(parca) < ayarlar.MIN_CIZGI_NOKTA:
+            continue
+        merkez = 0.5 * (parca[0] + parca[-1])
+        if merkez < sag_x - ayarlar.SAG_KENAR_PAYI:
+            aday = float(merkez) if aday is None else max(aday, float(merkez))
+    return aday
+
+
+def _dogru_uyarla(noktalar, en_az):
+    """[(y, x), ...] noktalarina x = a*y + b dogrusunu uydurur (aykiri kirpma)."""
+    if noktalar is None or len(noktalar) < en_az:
+        return None
+    y = np.asarray(noktalar, dtype=float)[:, 0]
+    x = np.asarray(noktalar, dtype=float)[:, 1]
+    if float(np.ptp(y)) < 20.0:
+        return None
     katsayi = np.polyfit(y, x, 1)
     for _ in range(4):
         kalan = np.abs(np.polyval(katsayi, y) - x)
-        sinir = max(2.5, float(np.percentile(kalan, 70)))
+        sinir = max(3.0, float(np.percentile(kalan, 70)))
         tut = kalan < sinir
         if tut.sum() < en_az:
             break
@@ -66,22 +128,18 @@ def _dogru_uyarla(pikseller, en_az=15):
     return katsayi
 
 
-def _kenar_pikselleri(asfalt, ust, alt):
-    """Her satirda asfaltin sag ucunu bulur (kare kenarına degmemeli)."""
-    sonuc = []
-    genislik = asfalt.shape[1]
-    for y in range(ust, alt):
-        idx = np.where(asfalt[y] > 0)[0]
-        if len(idx) < ayarlar.MIN_ASFALT_GENISLIK:
+def _noktalari_topa(asfalt, cizgi, upt, alt):
+    """ROI boyunca sag kenar ve orta cizgi noktalarini toplar."""
+    sag_nokta, orta_nokta = [], []
+    for y in range(upt, alt):
+        sag_x = _sag_kenar(asfalt[y])
+        if sag_x is None:
             continue
-        parcalar = np.split(idx, np.where(np.diff(idx) > 3)[0] + 1)
-        parca = max(parcalar, key=len)
-        if len(parca) < ayarlar.MIN_ASFALT_GENISLIK:
-            continue
-        if parca[-1] >= genislik - 3:
-            continue  # kenar kareye sigmiyor, olcum guvenilir degil
-        sonuc.append((y, int(parca[-1])))
-    return sonuc
+        sag_nokta.append((float(y), sag_x))
+        orta_x = _cizgi_noktalari(cizgi[y], sag_x)
+        if orta_x is not None:
+            orta_nokta.append((float(y), orta_x))
+    return sag_nokta, orta_nokta
 
 
 def _kus_bakisi(mask):
@@ -97,98 +155,99 @@ def _kus_bakisi(mask):
     return cv2.warpPerspective(mask, h, ayarlar.KUS_BAKISI_BOYUT)
 
 
-def algila(kare, son_yarim=None):
-    """BGR kareden SeritBilgisi dondurur; goruntu bozuksa gecerli=False.
+def _hedef(sag_k, orta_k, satir):
+    """Uydurulan iki dogrudan verilen satirdaki serit sinirlarini verir."""
+    if sag_k is None or orta_k is None:
+        return None
+    sag_x = float(np.polyval(sag_k, satir))
+    orta_x = float(np.polyval(orta_k, satir))
+    genislik = sag_x - orta_x
+    if genislik < ayarlar.SERIT_GENISLIK_MIN_PIKSEL \
+            or genislik > ayarlar.SERIT_GENISLIK_MAX_PIKSEL:
+        return None
+    return orta_x, sag_x
 
-    son_yarim: onceki gecerli karede olculen yarim serit genisligi (piksel).
-    Orta kesikli cizgi tam o anda gorunmuyorsa (kesik araligi) serit
-    merkezi sag kenardan bu degerle tahmin edilir.
-    """
-    if kare is None or kare.ndim != 3 or kare.shape[0] < 60:
+
+def algila(kare, son_serit=None):
+    """BGR kareden SeritBilgisi dondurur; goruntu bozuksa gecerli=False."""
+    if kare is None or not isinstance(kare, np.ndarray) or kare.ndim != 3 \
+            or kare.shape[0] < 60 or kare.shape[1] < 60:
         return SeritBilgisi(boyama="gecersiz kare")
 
-    ust = max(1, min(ayarlar.SERIT_ROI_UPS, kare.shape[0] - 10))
-    alt = max(ust + 10, min(ayarlar.SERIT_ROI_ALT, kare.shape[0] - 1))
-    olcum = int(max(ust + 1, min(ayarlar.SERIT_OLCUM_SATIRI, alt - 1)))
+    genislik = kare.shape[1]
+    upt = max(1, min(ayarlar.SERIT_ROI_UPS, kare.shape[0] - 10))
+    alt = max(upt + 10, min(ayarlar.SERIT_ROI_ALT, kare.shape[0] - 1))
+    olcum = int(max(upt + 1, min(ayarlar.SERIT_OLCUM_SATIRI, alt - 1)))
 
     asfalt, cizgi = _maskeler(kare)
-    satir_mask = np.zeros_like(cizgi)
-    satir_mask[ust:alt, :] = 1
-    cizgi = cizgi & satir_mask
-
-    cy, cx = np.where(cizgi > 0)
-    cizgi_p = np.column_stack([cy, cx]) if len(cx) else None
-    kenar_p = _kenar_pikselleri(asfalt, ust, alt)
-
-    k_cizgi = _dogru_uyarla(cizgi_p, ayarlar.MIN_CIZGI_NOKTA)
-    k_kenar = _dogru_uyarla(kenar_p, ayarlar.MIN_KENAR_SATIR)
-
     kus = _kus_bakisi(cv2.cvtColor(asfalt * 255, cv2.COLOR_GRAY2BGR))
+    sag_nokta, orta_nokta = _noktalari_topa(asfalt, cizgi, upt, alt)
 
-    if k_kenar is None and k_cizgi is None:
-        return SeritBilgisi(kus_bakisi=kus, boyama="serit bulunamadi")
+    sag_k = _dogru_uyarla(sag_nokta, ayarlar.MIN_KENAR_SATIR)
+    orta_k = _dogru_uyarla(orta_nokta, ayarlar.MIN_ORTA_SATIR)
 
-    if k_kenar is not None and k_cizgi is not None:
-        x_cizgi = float(np.polyval(k_cizgi, olcum))
-        x_kenar = float(np.polyval(k_kenar, olcum))
-        merkez = 0.5 * (x_cizgi + x_kenar)
-        yarim = x_kenar - merkez
-        tahmin = False
-    elif son_yarim and k_kenar is not None:
-        # orta cizgi bu karede yok: sag kenardan tahmin et
-        x_cizgi = None
-        x_kenar = float(np.polyval(k_kenar, olcum))
-        merkez = x_kenar - son_yarim
-        yarim = son_yarim
-        tahmin = True
-    elif son_yarim and k_cizgi is not None:
-        x_cizgi = float(np.polyval(k_cizgi, olcum))
-        x_kenar = None
-        merkez = x_cizgi + son_yarim
-        yarim = son_yarim
-        tahmin = True
-    else:
-        return SeritBilgisi(kus_bakisi=kus, boyama="tek cizgi, hafiza yok")
+    if sag_k is None and orta_k is None:
+        return SeritBilgisi(kus_bakisi=kus, boyama="cizgi/kenar yok")
 
-    if yarim < 25.0:  # serit cok kucuk gorunuyor, olcum guvenilir degil
-        return SeritBilgisi(kus_bakisi=kus, boyama="serit cok dar")
+    # tek dogru varsa digerini onceki kareden gelen genislikle kur
+    if orta_k is None and son_serit is not None and son_serit.gecerli \
+            and son_serit.orta_x is not None and son_serit.sag_x is not None:
+        eski_gen = son_serit.sag_x - son_serit.orta_x
+        # sag dogrusunu eski genislik kadar sola kaydir
+        orta_k = [sag_k[0], sag_k[1] - eski_gen]
+    if sag_k is None and son_serit is not None and son_serit.gecerli \
+            and son_serit.orta_x is not None and son_serit.sag_x is not None:
+        eski_gen = son_serit.sag_x - son_serit.orta_x
+        sag_k = [orta_k[0], orta_k[1] + eski_gen]
 
-    hata = (kare.shape[1] / 2.0 - merkez) / yarim
-    ust_satir = ust + 5
-    if k_kenar is not None and k_cizgi is not None:
-        merkez_ust = 0.5 * (
-            float(np.polyval(k_cizgi, ust_satir))
-            + float(np.polyval(k_kenar, ust_satir))
-        )
-    elif k_kenar is not None:
-        merkez_ust = float(np.polyval(k_kenar, ust_satir)) - yarim
-    else:
-        merkez_ust = float(np.polyval(k_cizgi, ust_satir)) + yarim
-    egim = (merkez_ust - merkez) / yarim
+    # Olcum satiri: cizgi noktalarinin araca en yakin (en alt) oldugu satir.
+    # Uzun ekstrapolasyon egrilik yuzunden hata yapiyordu; gercek noktanin
+    # bulundugu satirda olcmek bunu onler. Cizgi hic yoksa varsayilan satir.
+    olcum_satiri = olcum
+    if orta_nokta:
+        en_alt = max(y for (y, _x) in orta_nokta)
+        if en_alt >= upt + 5:
+            olcum_satiri = int(en_alt)
+
+    olcu = _hedef(sag_k, orta_k, olcum_satiri)
+    if olcu is None:
+        return SeritBilgisi(kus_bakisi=kus, boyama="serit genisligi bozuk")
+    orta_x, sag_x = olcu
+
+    yarim = 0.5 * (sag_x - orta_x)
+    merkez = 0.5 * (orta_x + sag_x)
+    hata = (merkez - genislik / 2.0) / yarim
+
+    # egim: ayni olcum satirinin yukarisindaki serit merkezinin yeri
+    egim = 0.0
+    olcu_ust = _hedef(sag_k, orta_k, olcum_satiri - ayarlar.EGIM_SATIR_MESAFESI)
+    if olcu_ust is not None:
+        o_usta, s_usta = olcu_ust
+        yarim_ust = 0.5 * (s_usta - o_usta)
+        merkez_ust = 0.5 * (o_usta + s_usta)
+        hata_ust = (merkez_ust - genislik / 2.0) / yarim_ust
+        egim = hata_ust - hata
 
     return SeritBilgisi(
         gecerli=True,
-        hata=float(np.clip(hata, -2.0, 2.0)),
-        egim=float(np.clip(egim, -3.0, 3.0)),
-        cizgi_x=x_cizgi,
-        kenar_x=x_kenar,
+        hata=float(np.clip(hata, -HATA_SINIRI, HATA_SINIRI)),
+        egim=float(np.clip(egim, -EGIM_SINIRI, EGIM_SINIRI)),
+        orta_x=orta_x,
+        sag_x=sag_x,
         kus_bakisi=kus,
-        boyama=("tahmin" if tahmin else None),
+        satir=olcum_satiri,
     )
 
 
 class SeritAlgilayici(object):
-    """ardisik kareler arasinda kucuk bir hafiza tasiyici sarmalayici."""
+    """Ardisik kareler arasinda hafiza tasiyan sarmalayici."""
 
     def __init__(self):
-        self.son_yarim = None
         self.son_bilgi = SeritBilgisi(boyama="baslangic")
 
     def isle(self, kare):
-        bilgi = algila(kare, self.son_yarim)
+        bilgi = algila(kare, self.son_bilgi)
         if bilgi.gecerli:
-            if bilgi.cizgi_x is not None and bilgi.kenar_x is not None:
-                self.son_yarim = 0.5 * (bilgi.kenar_x - bilgi.cizgi_x)
             self.son_bilgi = bilgi
         return bilgi
 
@@ -200,22 +259,24 @@ def ciz(bilgi, kare):
         kopya, (0, ayarlar.SERIT_ROI_UPS), (kopya.shape[1], ayarlar.SERIT_ROI_ALT),
         (60, 60, 60), 1,
     )
-    satir = ayarlar.SERIT_OLCUM_SATIRI
+    satir = bilgi.satir if (bilgi is not None and bilgi.satir is not None) \
+        else ayarlar.SERIT_OLCUM_SATIRI
     cv2.line(kopya, (0, satir), (kopya.shape[1], satir), (0, 255, 255), 1)
     cv2.line(
         kopya, (kopya.shape[1] // 2, satir - 25), (kopya.shape[1] // 2, satir + 25),
         (255, 0, 0), 2,
     )
-    if bilgi.cizgi_x is not None:
-        cv2.circle(kopya, (int(bilgi.cizgi_x), satir), 6, (0, 0, 255), 2)
-    if bilgi.kenar_x is not None:
-        cv2.circle(kopya, (int(bilgi.kenar_x), satir), 6, (0, 255, 0), 2)
-    if bilgi.gecerli:
-        merkez = 0.5 * ((bilgi.cizgi_x or bilgi.kenar_x) + bilgi.kenar_x)
+    if bilgi is not None and bilgi.orta_x is not None:
+        cv2.circle(kopya, (int(bilgi.orta_x), satir), 6, (0, 0, 255), 2)
+    if bilgi is not None and bilgi.sag_x is not None:
+        cv2.circle(kopya, (int(bilgi.sag_x), satir), 6, (0, 255, 0), 2)
+    if bilgi is not None and bilgi.gecerli \
+            and bilgi.orta_x is not None and bilgi.sag_x is not None:
+        merkez = 0.5 * (bilgi.orta_x + bilgi.sag_x)
         cv2.circle(kopya, (int(merkez), satir), 8, (255, 255, 0), 2)
         metin = "sapma %.2f  egim %.2f" % (bilgi.hata, bilgi.egim)
     else:
-        metin = "SERIT YOK: " + (bilgi.boyama or "")
+        metin = "SERIT YOK: " + ((bilgi.boyama if bilgi is not None else "") or "")
     cv2.putText(kopya, metin, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
                 (255, 255, 255), 2)
     return kopya

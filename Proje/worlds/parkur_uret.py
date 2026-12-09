@@ -17,7 +17,11 @@ import os
 YOL_GENISLIGI = 7.0                 # toplam yol genisligi (iki serit)
 SERIT_GENISLIGI = YOL_GENISLIGI / 2.0
 SERIT_MERKEZ_UZAKLIGI = YOL_GENISLIGI / 4.0  # serit merkezinin orta cizgiye uzakligi
-YOL_Z = 0.01                        # yol yuzeyi zeminden 1 cm yukarida
+# Yol yuzeyi zeminden bu kadar yukarida durur. Cok kucuk degerlerde
+# (1 cm) zemin ile asfalt z-fighting yapip asfalti delikli gosteriyordu.
+YOL_Z = 0.03
+# BmwX5 protosu duz zeminde (z=0) bu yukseklikte durur; tekerlekler yola basar.
+ARAC_TABAN_Z = 0.40
 ORNEK_ADIMI = 1.0                   # waypoint araligi
 
 R1 = 15.0                           # S virajindaki yaylarin yaricapi
@@ -62,7 +66,13 @@ TRAFIK_ISIGI_YAN_OFFSET = YOL_GENISLIGI / 2.0 + 1.4
 # alçak engelleri (varil ~0.9 m) yeterince uzaktan gorebilir.
 LIDAR_TEPE_X = 0.55
 LIDAR_TEPE_Z = 0.12
-LIDAR_EGIM = 0.15                   # rad, ileri dogru asagi bakis
+# Egim, varilin gorulmeye basladigi mesafeyi belirler:
+#   ilk gorunme ~ (lidar_yuksekligi - varil_yuksekligi) / tan(egim)
+#   zemin yankisi ~ lidar_yuksekligi / tan(egim)
+# 0.15 rad'da varil ancak 7 m'de goruluyordu (cok gec), 0.09 rad'da 12 m'de
+# ama o mesafe engel esiginin disinda kaliyordu. 0.10 rad + 12 m esik,
+# varili ~11 m'den itibaren gorup kacinmaya yeterli zaman birakir.
+LIDAR_EGIM = 0.10
 
 ENGEL_MESAFELERI = [95.0, 175.0]    # seritte duran sabit engeller
 ENGEL_YAN_OFFSET = SERIT_MERKEZ_UZAKLIGI  # engel, aracin kullandigi seridin ortasinda
@@ -276,7 +286,7 @@ def tabela_bloklari(noktalar):
         parcalar.append(
             """Solid {
   name "direk_%(ad)s"
-  translation %(x).3f %(y).3f 0
+  translation %(x).3f %(y).3f %(zemin).3f
   children [
     Transform {
       translation 0 0 1.05
@@ -327,9 +337,10 @@ Solid {
                 "x": x,
                 "y": y,
                 "yaw": yaw,
-                "yukseklik": TABELA_PLAKA_YUKSEKLIGI,
+                "yukseklik": YOL_Z + TABELA_PLAKA_YUKSEKLIGI,
                 "boy": TABELA_PLAKA_BOYU,
                 "renk": TABELA_RENKLERI[ad],
+                "zemin": YOL_Z,
             }
         )
     return "\n\n".join(parcalar)
@@ -341,7 +352,7 @@ def trafik_isigi_bloku(noktalar):
     yaw = aci + math.pi
     return """Solid {
   name "trafik_isigi"
-  translation %(x).3f %(y).3f 0
+  translation %(x).3f %(y).3f %(zemin).3f
   children [
     Transform {
       translation 0 0 1.6
@@ -390,7 +401,7 @@ def trafik_isigi_bloku(noktalar):
       ]
     }
   ]
-}""" % {"x": x, "y": y, "yaw": yaw}
+}""" % {"x": x, "y": y, "yaw": yaw, "zemin": YOL_Z}
 
 
 def engel_bloklari(noktalar):
@@ -401,7 +412,7 @@ def engel_bloklari(noktalar):
         parcalar.append(
             """Solid {
   name "engel_%(sira)d"
-  translation %(x).3f %(y).3f 0
+  translation %(x).3f %(y).3f %(zemin).3f
   children [
     Transform {
       translation 0 0 0.45
@@ -431,9 +442,14 @@ def engel_bloklari(noktalar):
       ]
     }
   ]
-  boundingObject Cylinder { radius 0.30 height 0.90 }
+  boundingObject Transform {
+    translation 0 0 0.45
+    children [
+      Cylinder { radius 0.30 height 0.90 }
+    ]
+  }
 }"""
-            % {"sira": sira, "x": x, "y": y}
+            % {"sira": sira, "x": x, "y": y, "zemin": YOL_Z}
         )
     return "\n\n".join(parcalar)
 
@@ -451,6 +467,9 @@ def dunya_yaz(noktalar, baslangic):
     gorunum = bakis_rotation(gorunum_konum, (merkez[0], merkez[1], 0.0))
 
     arac_x, arac_y, arac_aci = baslangic
+    # Arac, yol yuzeyinin YOL_Z kadar ustunde durmali; aksi halde tekerlekleri
+    # asfalta gomulur ve govdesi "yeraltinda" gorunur.
+    arac_z = ARAC_TABAN_Z + YOL_Z
 
     world = """#VRML_SIM R2025a utf8
 # S virajli, iki seritli kapali parkur.
@@ -530,7 +549,7 @@ Road {
 %(nesneler)s
 
 BmwX5 {
-  translation %(arac_x).3f %(arac_y).3f 0.4
+  translation %(arac_x).3f %(arac_y).3f %(arac_z).3f
   rotation 0 0 1 %(arac_aci).5f
   name "robotaksi"
   controller "robotaksi"
@@ -618,6 +637,7 @@ BmwX5 {
         "waypoints": waypoints,
         "arac_x": arac_x,
         "arac_y": arac_y,
+        "arac_z": arac_z,
         "arac_aci": arac_aci,
         "lidar_x": LIDAR_TEPE_X,
         "lidar_z": LIDAR_TEPE_Z,

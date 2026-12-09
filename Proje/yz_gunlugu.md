@@ -50,5 +50,57 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
    **Düzeltme:** Sapma, görüntü düzleminde ölçülüyor (orta kesikli çizgi ile asfaltın sağ kenarının ortası).
    Kuş bakışı görüntü yalnızca ödevde istendiği için ayrı pencerede gösteriliyor, ölçümde kullanılmıyor.
 
+| 09.12.2026 | Zemin çakışması | "Araba yerin altında kalıyor ve kuş bakışında asfalt delikli görünüyor; yolu yükseltip arabayı da yükselt" | ✅ Yol 1 cm → 3 cm; araç z 0,40 → 0,43; tabela/varil/ışık yola oturtuldu, varil çarpışma gövdesi de yarı yeraltından kurtarıldı |
+
+7. **Yol–zemin z-fighting hatası gözden kaçtı:** Yol yüzeyi zeminden yalnızca 1 cm yukarıdaydı.
+   Bu kadar küçük ayrım derinlik tamponu için yetersiz kaldı; çimen rengi yer yer asfaltın içinden
+   göründü (kuş bakışında "delikli asfalt"). Şerit maskesi de bu deliklerden etkilendi.
+   **Düzeltme:** `YOL_Z = 0.03` yapıldı, araç `ARAC_TABAN_Z + YOL_Z` ile yükseltildi (z = 0,43);
+   böylece tekerlekler asfalta gömülmüyor. Tabela, varil ve trafik ışığı da yol yüzeyine taşındı.
+8. **Varilin çarpışma gövdesi yarı yeraltındaydı:** Görsel silindir z=0,45'te dururken
+   `boundingObject` merkezi z=0'da bırakılmıştı; engelin yalnızca üst yarısı fiziksel olarak vardı.
+   **Düzeltme:** `boundingObject` bir `Transform { translation 0 0 0.45 }` içine alındı.
+9. **Kaçınma offsetinin ani uygulanması:** Engel algılanınca hedef yanal kayma bir anda -2,0
+   (tam iki yarım şerit) oluyordu; direksiyon doyuma girip araç savruluyordu.
+   **Düzeltme:** Hedef kayma kademeli uygulanıyor (`KACINMA_DEGISIM_HIZI`) ve kaçınma başlamadan
+   önce engelin üst üste birkaç kare görülmesi şartı (`KACINMA_ONAY_ADIM`) eklendi.
+
+
+10. **Sol kenarı ölçmeye çalışmak yanlıştı:** Sapma, "yolun sol kenarı + sağ kenarı" ile
+    hesaplanıyordu. Parkur 15 m yarıçaplı virajlardan oluştuğu için yolun sol kenarı görüntüde
+    neredeyse her zaman ekranın dışında kalıyor; kod onu ekstrapole edip yanlış yere koyuyordu
+    (aynı karede sapma 0,92 ile −0,10 arasında zıplıyordu). Ayrıca kesikli orta çizgi asfalt
+    maskesini böldüğü için bazen yalnızca tek şerit ölçülüyordu.
+    **Düzeltme:** Ölçüm "orta kesikli çizgi + sağ asfalt kenarı" ikilisine taşındı; ikisi de
+    virajlarda görünür ve araları doğrudan şerit genişliğidir. Kesikli çizgi bazı satırlarda hiç
+    görünmediği için satır-satır değil, ROI boyunca toplanan noktalara doğru uydurulup araca en
+    yakın gerçek çizgi satırında değerlendiriliyor. Yeni ölçümle sapma düz yolda ±0,01'e indi.
+
+
+11. **Lidar eğimini "daha güvenli" diye azaltmak varili görünmez yaptı:** Tepedeki lidar 2,0 m
+    yüksekte, varil 0,9 m. Tek katmanlı lidar bir varili yalnızca
+    `(2,0 − 0,9)/tan(eğim)` ile `2,0/tan(eğim)` arasındaki mesafe penceresinde görür.
+    0,15 rad'da bu pencere 7,3–13,2 m'ydi ve varil ancak 6,6 m'de fark ediliyordu (çarpma).
+    "Zemin yankısını uzaklaştırmak için eğimi 0,09'a düşürelim" önerisi pencereyi 12,2–22,2 m'ye
+    taşıdı; koddaki 8 m eşiği bu tespitlerin hepsini eledi ve varil hiç görülmedi — araç ilk
+    engele çarptı.
+    **Düzeltme:** Eğim 0,10 rad, eşik 12 m yapıldı (pencere 11–20 m). Ayrıca zemin gibi geniş
+    yüzeyleri ayırt etmek için "konideki ışınların yarısından fazlası aynı mesafedeyse engel
+    sayma" kuralı eklendi; böylece fren sırasında zemin yankısı eşiğe girse bile sahte engel
+    üretmiyor.
+
+
+12. **Tek isinlik yansima sahte engel uretiyordu:** Genis yuzey filtresi eklendikten sonra
+    arka planda ara ara "engel var" cikiyor ve arac durup dururken serit degistiriyordu.
+    Ayni kareyi iki kosuda karsilastirinca sebep gorundu: gercek varil lidara **23 isin**
+    dondururken, yol kenarindaki **tabela diregi 1 isin** donduruyordu. Tek isin, filtrelerin
+    "genis yuzey" oranini yakalayamadigi icin gecerli engel sayiliyordu.
+    **Duzeltme:** Bir noktanin engel sayilmasi icin cevresinde kendisiyle ayni mesafede
+    (`ENGEL_KUME_TOLERANS`) en az `ENGEL_EN_AZ_ISIN` bitisik isin bulunmasi sarti eklendi.
+    Direk (1 isin) eleniyor, varil (3+ isin) kaliyor.
+    **Ders:** Bir esigi ayarlarken, o esigin hangi filtreden gectigini degil, *girdi verisinin
+    bicimini* de olcmek gerekiyor; teshis ciktisi (koni / gecerli / ham mesafe) olmadan
+    tahmin yurumek saatler kaybettiriyor.
+
 > Not: Bu dosya proje ilerledikçe güncellenecek; her önemli adımda (şerit takibi, veri toplama,
 > etiketleme, YOLO eğitimi, engel kaçınma) yeni satır eklenecek.

@@ -1,23 +1,170 @@
-"""Webots ana controller'i.
+"""Webots ana controller'i: otonom surus dongusu.
 
-Bu ilk adimda robotu baslatir ve simulasyonu ayakta tutar.
-Serit takibi, tabela tanima ve engel kacma modulleri sonraki
-adimlarda buraya baglanacak.
+Sirasiyla:
+  1. Kameradan kare al, serit sapmasini olc (algilama/serit.py).
+  2. Lidar ile ondeki engeli kontrol et (algilama/engel.py).
+  3. YOLO ile tabelalari tanir, DUR'da durur (algilama/tabela.py).
+  4. Sapma + engel kararindan direksiyon acisini uret (kontrol/direksiyon.py).
+  5. Hizi ayarla (kontrol/hiz.py).
+
+Ayiklamak icin iki pencere acilir: tespit edilen cizgilerin cizildigi
+kamera goruntusu ve kus bakisi (perspektif) goruntusu. Batch modunda
+pencere acilmaz.
 """
-from controller import Robot
+import os
+import sys
 
-from ayarlar import ZAMAN_ADIMI
+import cv2
+import numpy as np
+from vehicle import Driver
+
+# moduller controller klasorunden yuklenir
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import ayarlar  # noqa: E402
+from algilama import engel, serit, tabela  # noqa: E402
+from kontrol import direksiyon, hiz  # noqa: E402
 
 
-def main():
-    robot = Robot()
-    print("robotaksi basladi, zaman adimi:", ZAMAN_ADIMI)
+def kare_oku(kamera):
+    """Kamera cihazindan BGR numpy karesi uretir."""
+    ham = kamera.getImage()
+    if not ham:
+        return None
+    gen = kamera.getWidth()
+    yuk = kamera.getHeight()
+    if len(ham) == gen * yuk * 4:
+        dizi = np.frombuffer(ham, np.uint8).reshape((yuk, gen, 4))
+        return cv2.cvtColor(dizi, cv2.COLOR_BGRA2BGR)
+    dizi = np.frombuffer(ham, np.uint8)
+    return cv2.imdecode(dizi, cv2.IMREAD_COLOR)
 
-    while robot.step(ZAMAN_ADIMI) != -1:
+
+def ana():
+    surucu = Driver()
+    surucu.setSteeringAngle(0.0)
+    surucu.setCruisingSpeed(0.0)
+
+    kamera = surucu.getDevice(ayarlar.KAMERA_AD)
+    kamera.enable(ayarlar.KAMERA_YENILEME)
+    lidar = surucu.getDevice(ayarlar.LIDAR_AD)
+    lidar.enable(ayarlar.LIDAR_YENILEME)
+
+    serit_algila = serit.SeritAlgilayici()
+    engel_algila = engel.EngelAlgilayici(lidar)
+    tabela_algila = tabela.TabelaAlgilayici()
+    direksiyon_k = direksiyon.DireksiyonKontrolcusu()
+    hiz_k = hiz.HizKontrolcusu()
+
+    dt = ayarlar.ZAMAN_ADIMI / 1000.0
+    zaman = 0.0
+    adim = 0
+    son_rapor = 0.0
+    son_kayit = -1e9
+    pencere = ayarlar.PENCERE_GOSTER
+
+    if ayarlar.KAYIT_KLASORU:
+        os.makedirs(ayarlar.KAYIT_KLASORU, exist_ok=True)
+
+    print("robotaksi basladi:", tabela_algila.durum_metni(), flush=True)
+
+    while surucu.step() != -1:
+        zaman += dt
+        adim += 1
+
+        if ayarlar.SURE_SINIRI > 0.0 and zaman >= ayarlar.SURE_SINIRI:
+            print("sure siniri doldu (%.1f s), bitiriliyor" % zaman, flush=True)
+            break
+
+        kare = kare_oku(kamera)
+        serit_b = serit_algila.isle(kare) if kare is not None else None
+        engel_b = engel_algila.isle()
+        dur = tabela_algila.duruyor_mu(zaman)
+        tablolar = tabela_algila.isle(kare, zaman) if kare is not None else []
+
+        if serit_b is not None and serit_b.gecerli:
+            egim = serit_b.egim
+        else:
+            egim = 0.0
+
+        aci = direksiyon_k.hesapla(serit_b, engel_b, dt,
+                                   surucu.getCurrentSpeed())
+        surucu.setSteeringAngle(aci)
+
+        hedef = hiz_k.hedef_hiz(egim, engel_b, duruyor=dur)
+        hiz_k.uygula(surucu, hedef, dt)
+        surucu.setBrakeIntensity(ayarlar.FREN_GUCU if dur else 0.0)
+
+        # pencere ve rapor
+        if zaman - son_kayit >= ayarlar.KAYIT_ARALIGI and kare is not None \
+                and ayarlar.KAYIT_KLASORU:
+            son_kayit = zaman
+            goruntu = serit.ciz(serit_b, kare)
+            tabela_algila.ciz(goruntu, tablolar)
+            engel_algila.ciz(goruntu, engel_b)
+            ad_yol = "%s/kare_%05.1f.png" % (ayarlar.KAYIT_KLASORU, zaman)
+            cv2.imwrite(ad_yol, goruntu)
+            if serit_b is not None and serit_b.kus_bakisi is not None:
+                cv2.imwrite("%s/kus_%05.1f.png" % (ayarlar.KAYIT_KLASORU, zaman),
+                            serit_b.kus_bakisi)
+
+        if kare is not None and pencere and adim % ayarlar.GORUNTULEME_ARALIGI == 0:
+            goruntu = serit.ciz(serit_b, kare)
+            tabela_algila.ciz(goruntu, tablolar)
+            engel_algila.ciz(goruntu, engel_b)
+            try:
+                cv2.imshow("robotaksi - serit", goruntu)
+                if serit_b is not None and serit_b.kus_bakisi is not None:
+                    cv2.imshow("robotaksi - kus bakisi", serit_b.kus_bakisi)
+                cv2.waitKey(1)
+            except cv2.error:
+                pencere = False  # ekran yoksa bir daha denemeyip devam et
+
+        if zaman - son_rapor >= 1.0:
+            son_rapor = zaman
+            print(
+                "t=%6.1f hiz=%5.1f direksiyon=%+.3f sapma=%s engel=%s %s"
+                % (
+                    zaman,
+                    surucu.getCurrentSpeed(),
+                    aci,
+                    ("%+.2f" % serit_b.hata) if serit_b and serit_b.gecerli else "--",
+                    ("%.1f m" % engel_b.mesafe) if engel_b.var else "yok",
+                    "KACINMA" if direksiyon_k.kacma_modu else "",
+                ),
+                flush=True,
+            )
+            if ayarlar.ENGEL_TESHIS:
+                print(
+                    "  lidar koni=%d gecerli=%d ham=%.2f kabul=%.2f"
+                    % (
+                        engel_b.konide_sayi,
+                        engel_b.gecerli_sayi,
+                        engel_b.ham_mesafe,
+                        engel_b.mesafe,
+                    ),
+                    flush=True,
+                )
+
+    cv2.destroyAllWindows()
+    print("simulasyon kapandi", flush=True)
+    # Batch modunda Webots controller bitince kendiliginden kapanmiyor;
+    # simulasyonu acikca sonlandir ki kosular arkada asili kalmasin.
+    try:
+        surucu.simulationQuit(0)
+    except Exception:  # noqa: BLE001 - eski surumlerde/no supervisor olsa da devam
         pass
-
-    print("simulasyon kapandi")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        ana()
+    except Exception as hata:  # noqa: BLE001
+        # hata olsa bile simulasyon kilitlenmesin
+        print("HATA:", hata, flush=True)
+        try:
+            from vehicle import Driver
+            Driver().simulationQuit(1)
+        except Exception:  # noqa: BLE001
+            pass
+        raise
