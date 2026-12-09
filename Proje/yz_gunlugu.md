@@ -15,6 +15,11 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
 | 08.12.2026 | Webots kurulumu | "Webots R2025a'yı indir ve kur" | ✅ Kuruldu (kullanıcı klasörüne, R2025a, 974 MB) |
 | 08.12.2026 | Python ortamı | "ultralytics ve labelImg kur" | ✅ ultralytics 8.4.230, torch 2.15.0+cpu, labelImg 1.8.6 |
 | 08.12.2026 | Proje iskeleti | "PDF'teki klasör yapısına göre proje iskeletini kur" | ✅ `proje` branch'i + `Proje/` klasör ağacı + `ayarlar.py` |
+| 08.12.2026 | Parkur tasarımı | "S virajlı, iki şeritli, kendi kendine kapanan bir parkur üret; elle yazmak yerine matematikle üret" | ✅ `parkur_uret.py`: 281 m, 2 şerit, en küçük yarıçap 15 m, kendine en yakın nokta 22,5 m |
+| 09.12.2026 | Tabela görselleri | "5 Türk trafik tabelasının (dur, dönülmez x2, mecburi x2) görselini kodla çiz, hazır resim indirme" | ✅ `tabela_uret.py` ile 5 PNG; render edilip tek tek doğrulandı |
+| 09.12.2026 | Tabela + engel yerleşimi | "Tabelaları yolun sağına, engelleri şerit ortasına koy" | ✅ 5 tabela, 1 trafik ışığı, 2 varil engel yerleştirildi |
+| 09.12.2026 | Otomatik etiketleme | "YOLO veri setini elle etiketlemek yerine Webots Recognition ile sınır kutusu üret" | ✅ Kameraya `Recognition` eklendi; tabela `model` + `recognitionColors` ile tam sınır kutusu veriyor |
+| 09.12.2026 | Lidar montajı | "Lidarı arabanın tepesine koy" | ✅ Tavan üstüne taşındı; 4,5 m'deki varili 4,47 m olarak ölçtü |
 
 ## İşe yarayan istemler
 
@@ -34,6 +39,16 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
    **Düzeltme:** `RunAs` ile yükseltilmiş kurulum denendi; sonuçta Inno Setup kullanıcı klasörüne kurdu ve sorun kalmadı.
 3. **"Zaten kurulu" uyarısı:** İkinci kurulum denemesi, mevcut sürümü kaldırma onayında takıldı.
    **Düzeltme:** Kurulumun zaten tamamlanmış olduğu `resources/version.txt` ve `unins000.exe` ile doğrulandı; gereksiz kurulum iptal edildi.
+4. **Lidar `tiltAngle` yanılgısı:** Lidar'ı aşağı eğmek için `tiltAngle` alanının kullanılacağı söylendi.
+   Bu alan fanı kendi ekseni etrafında döndürüyor, aşağı eğmiyor; üç farklı değerde de hiçbir engel görülmedi.
+   **Düzeltme:** Lidar düğümü `rotation 0 1 0 θ` ile eğildi (kamerada da aynı yöntem çalışmıştı).
+5. **Lidar montaj yuvası yanılgısı:** Lidar önce `sensorsSlotFront` yuvasına kondu; bu yuva aracın gövdesinin içinde kalıyor.
+   Işınlar kaportaya çarpıp 0,6 m döndü ya da hiçbir şey görmedi (4 farklı montaj noktası denendi).
+   **Düzeltme:** Lidar tavan üstüne (`sensorsSlotTop`) alındı; 1,58 m yükseklikten hafif aşağı eğik çalışıyor.
+6. **Perspektif (kuş bakışı) kalibrasyonu yanılgısı:** Kamera geometrisinden metrik kuş bakışı dönüşümü kurulmaya çalışıldı.
+   Aynı düz yolda her karede şerit genişliği 1,6 / 1,7 / 1,9 m gibi tutarsız çıktı; ölçüm güvenilmezdi.
+   **Düzeltme:** Sapma, görüntü düzleminde ölçülüyor (orta kesikli çizgi ile asfaltın sağ kenarının ortası).
+   Kuş bakışı görüntü yalnızca ödevde istendiği için ayrı pencerede gösteriliyor, ölçümde kullanılmıyor.
 
 > Not: Bu dosya proje ilerledikçe güncellenecek; her önemli adımda (şerit takibi, veri toplama,
 > etiketleme, YOLO eğitimi, engel kaçınma) yeni satır eklenecek.
