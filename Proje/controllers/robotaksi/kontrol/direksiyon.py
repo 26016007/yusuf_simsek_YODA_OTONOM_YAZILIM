@@ -55,7 +55,8 @@ class DireksiyonKontrolcusu(object):
                 self.gecilen_mesafe = 0.0
             else:
                 # engel gorus alanindan cikti; guvenli mesafe kadar ilerle
-                self.gecilen_mesafe += max(0.0, hiz) * dt
+                # NOT: arac hizi km/h gelir, metre icin m/s'ye cevrilir
+                self.gecilen_mesafe += max(0.0, hiz) / ayarlar.KMH_MPS * dt
             if (not engel_onde and self.gecilen_mesafe >= ayarlar.KACINMA_SERBEST_MESAFE) \
                     or self.kacma_suresi >= ayarlar.KACINMA_SURESI:
                 self.kacma_modu = False
@@ -75,11 +76,14 @@ class DireksiyonKontrolcusu(object):
         offset = self._engel_karari(engel_bilgisi, dt, hiz)
 
         if serit_bilgisi is not None and serit_bilgisi.gecerli:
-            hata = serit_bilgisi.hata + offset
+            # kacinma kaydirmasi eklenir; kirpma en sonda yapilir ki kaydirma
+            # olcumu doyuma soktugunda kaybolmasin (sol seritte hata ~2 olur)
+            hata = self._sinirla(
+                serit_bilgisi.hata + offset, -ayarlar.HATA_SINIRI, ayarlar.HATA_SINIRI)
             egim = serit_bilgisi.egim
         else:
             # serit kayboldu: integrali sisirmemek icin sifirla, son aciyi koru
-            self.integral *= 0.9
+            self.integral *= ayarlar.INTEGRAL_SONUM
             return self.son_acilar
 
         self.integral += hata * dt

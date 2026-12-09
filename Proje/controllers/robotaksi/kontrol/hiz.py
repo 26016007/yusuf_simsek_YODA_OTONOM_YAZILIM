@@ -24,7 +24,7 @@ class HizKontrolcusu(object):
 
         hedef = ayarlar.TABAN_HIZ
         # viraj ne kadar keskinse o kadar yavas
-        viraj_orani = min(1.0, abs(egim) / 1.2)
+        viraj_orani = min(1.0, abs(egim) / ayarlar.VIRAJ_EGIM_OLCEGI)
         hedef = hedef - (hedef - ayarlar.VIRAJ_HIZI) * viraj_orani
 
         if engel_bilgisi is not None and engel_bilgisi.var:

@@ -1,0 +1,14 @@
+# Python / Webots
+__pycache__/
+
+# Veri seti: goruntuler ve etiketler repoya yuklenmez
+# (depo kokundeki .gitignore ile ayni amac; bu dosya Proje/ altinda
+# oldugu icin asagidaki goreli desenler de gerekli)
+Proje/veri/images/
+Proje/veri/labels/
+veri/images/
+veri/labels/
+
+# Video ve egitim ciktilari
+*.mp4
+runs/

@@ -102,5 +102,29 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
     bicimini* de olcmek gerekiyor; teshis ciktisi (koni / gecerli / ham mesafe) olmadan
     tahmin yurumek saatler kaybettiriyor.
 
+13. **Hız birimi karışıklığı aracı engele geri çarptırdı:** Engine kaçınma manevrası "9 m geçtikten
+    sonra şeride dön" kuralıyla çalışıyordu, mesafe `hiz * dt` ile biriktiriliyordu. Webots
+    `Driver.getCurrentSpeed()` hızı **km/h** döndürüyor; kod ise m/s varsaydığı için mesafeyi
+    **3,6 kat fazla** sayıyordu. Sonuç: "9 m" denilen yer gerçekte 2,5 m'ydi ve araç tam varilin
+    yanında direksiyonu kırıp varile tekrar çarpıyordu. Ayrıca varil ±25° ön koniden çıktığında
+    hâlâ 7,5 m öndeydi (3,5 m yanal mesafe / tan 25°), yani 9 m'lik serbest mesafe geometrik olarak
+    da yetersizdi.
+    **Düzeltme:** `KMH_MPS = 3.6` ile m/s'ye çevrildi, `KACINMA_SERBEST_MESAFE` 18 m'ye çıkarıldı
+    (7,5 m koni çıkışı + 4,8 m araç boyu + ~2 m dönüş kayması + pay).
+    **Ders:** Bir sensör API'sinin birimini varsaymak, sessizce 3,6 kat hata üretir; birim dönüşümü
+    tek bir sabit üzerinden ve yorumla yapılmalı.
+
+14. **Sol şeritte hata 2,0'a kırpılınca kaçınma kaydırması işe yaramadı:** Kaçınma, ölçülen şerit
+    hatasına `KACINMA_OFFSETI = -2,0` ekleyerek sol şeridi hedefliyor. Ancak `serit.py` hatayı
+    ±2,0'da kırpıyordu; araç sol şeride geçtiğinde gerçek hata tam 2,0 (bir şerit = iki yarım şerit)
+    olduğu için kaydırma kırpılmış değerden düşülemiyor, PID sürekli sağa doyuma giriyordu
+    (loglarda 7 s boyunca `direksiyon=+0.450 sapma=+2.00`). Ayrıca dönüş hedefi 1,2 birim/s ile
+    kayıyordu; 3,5 m'lik şerit değişimi 1,7 saniyede bitiyor ve araç savruluyordu.
+    **Düzeltme:** Ölçüm artık `HATA_HAM_SINIRI = 4,0` ile kırpılıyor, ±2,0 sınırı kontrolcüde offset
+    eklendikten SONRA uygulanıyor; dönüş kaydırma hızı `KACINMA_DEGISIM_HIZI = 0,35` birim/s'ye
+    düşürüldü.
+    **Ders:** Bir doyum (clip) değeri, sonradan eklenecek düzeltmeleri de yutuyorsa yanlış yerde
+    kırpılıyordur; kırpma, tüm düzeltmeler toplandıktan sonra yapılmalı.
+
 > Not: Bu dosya proje ilerledikçe güncellenecek; her önemli adımda (şerit takibi, veri toplama,
 > etiketleme, YOLO eğitimi, engel kaçınma) yeni satır eklenecek.

@@ -38,11 +38,6 @@ import numpy as np
 
 import ayarlar
 
-# Hata sinirlari: olcum bozulsa bile kontrolcu uc deger gormesin
-HATA_SINIRI = 2.0
-EGIM_SINIRI = 3.0
-
-
 class SeritBilgisi(object):
     """Bir kare icin serit algilama sonucu."""
 
@@ -72,7 +67,7 @@ def _maskeler(kare):
         & (hsv[:, :, 1] < ayarlar.CIZGI_DOYGUNLUK_MAX)
     ).astype(np.uint8)
     # yalnizca yolun uzerindeki parlak pikseller (gokyuzu/tabela elenir)
-    genis = cv2.dilate(asfalt, np.ones((15, 15), np.uint8))
+    genis = cv2.dilate(asfalt, np.ones((ayarlar.CIZGI_GENISLETME, ayarlar.CIZGI_GENISLETME), np.uint8))
     cizgi = parlak & genis
     return asfalt, cizgi
 
@@ -98,7 +93,7 @@ def _cizgi_noktalari(cizgi_satir, sag_x):
     idx = np.where(cizgi_satir > 0)[0]
     if len(idx) < ayarlar.MIN_CIZGI_NOKTA:
         return None
-    kopukluk = np.where(np.diff(idx) > 6)[0] + 1
+    kopukluk = np.where(np.diff(idx) > ayarlar.CIZGI_BOSLUK_PIKSEL)[0] + 1
     aday = None
     for parca in np.split(idx, kopukluk):
         if len(parca) < ayarlar.MIN_CIZGI_NOKTA:
@@ -115,12 +110,13 @@ def _dogru_uyarla(noktalar, en_az):
         return None
     y = np.asarray(noktalar, dtype=float)[:, 0]
     x = np.asarray(noktalar, dtype=float)[:, 1]
-    if float(np.ptp(y)) < 20.0:
+    if float(np.ptp(y)) < ayarlar.DOGRU_MIN_YAYILIM:
         return None
     katsayi = np.polyfit(y, x, 1)
-    for _ in range(4):
+    for _ in range(ayarlar.AYKIRI_TUR):
         kalan = np.abs(np.polyval(katsayi, y) - x)
-        sinir = max(3.0, float(np.percentile(kalan, 70)))
+        sinir = max(ayarlar.AYKIRI_ESIK,
+                    float(np.percentile(kalan, ayarlar.AYKIRI_YUZDELIK)))
         tut = kalan < sinir
         if tut.sum() < en_az:
             break
@@ -171,7 +167,8 @@ def _hedef(sag_k, orta_k, satir):
 def algila(kare, son_serit=None):
     """BGR kareden SeritBilgisi dondurur; goruntu bozuksa gecerli=False."""
     if kare is None or not isinstance(kare, np.ndarray) or kare.ndim != 3 \
-            or kare.shape[0] < 60 or kare.shape[1] < 60:
+            or kare.shape[0] < ayarlar.MIN_KARE_BOYUT \
+            or kare.shape[1] < ayarlar.MIN_KARE_BOYUT:
         return SeritBilgisi(boyama="gecersiz kare")
 
     genislik = kare.shape[1]
@@ -206,7 +203,7 @@ def algila(kare, son_serit=None):
     olcum_satiri = olcum
     if orta_nokta:
         en_alt = max(y for (y, _x) in orta_nokta)
-        if en_alt >= upt + 5:
+        if en_alt >= upt + ayarlar.OLCUM_SATIR_PAYI:
             olcum_satiri = int(en_alt)
 
     olcu = _hedef(sag_k, orta_k, olcum_satiri)
@@ -230,8 +227,8 @@ def algila(kare, son_serit=None):
 
     return SeritBilgisi(
         gecerli=True,
-        hata=float(np.clip(hata, -HATA_SINIRI, HATA_SINIRI)),
-        egim=float(np.clip(egim, -EGIM_SINIRI, EGIM_SINIRI)),
+        hata=float(np.clip(hata, -ayarlar.HATA_HAM_SINIRI, ayarlar.HATA_HAM_SINIRI)),
+        egim=float(np.clip(egim, -ayarlar.EGIM_SINIRI, ayarlar.EGIM_SINIRI)),
         orta_x=orta_x,
         sag_x=sag_x,
         kus_bakisi=kus,

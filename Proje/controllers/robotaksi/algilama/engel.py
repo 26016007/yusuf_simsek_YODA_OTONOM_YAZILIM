@@ -33,7 +33,7 @@ class EngelAlgilayici(object):
 
     def __init__(self, lidar):
         self.lidar = lidar
-        self.adim = 1.0  # indeks basina radyan (ilk taramada guncellenir)
+        self.adim = ayarlar.LIDAR_ADIM_ILK  # rad/indeks (ilk taramada guncellenir)
 
     def _indeks_araligi(self, n, yarim_aci_derece):
         adim = self.adim
@@ -118,8 +118,10 @@ class EngelAlgilayici(object):
                 en_yakin_i = i
 
         # yan seritler bos mu? (10-45 derece arasi)
-        sol_bas, sol_son = self._indeks_araligi(n, 45)[0], self._indeks_araligi(n, 10)[0]
-        sag_bas, sag_son = self._indeks_araligi(n, 10)[1], self._indeks_araligi(n, 45)[1]
+        sol_bas, sol_son = (self._indeks_araligi(n, ayarlar.YAN_SEKTOR_DIS)[0],
+                            self._indeks_araligi(n, ayarlar.YAN_SEKTOR_IC)[0])
+        sag_bas, sag_son = (self._indeks_araligi(n, ayarlar.YAN_SEKTOR_IC)[1],
+                            self._indeks_araligi(n, ayarlar.YAN_SEKTOR_DIS)[1])
         sol_mesafe = self._sektor_mesafe(olcum, sol_bas, sol_son)
         sag_mesafe = self._sektor_mesafe(olcum, sag_bas, sag_son)
 

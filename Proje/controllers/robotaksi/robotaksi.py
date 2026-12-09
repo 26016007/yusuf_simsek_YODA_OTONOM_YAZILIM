@@ -120,7 +120,7 @@ def ana():
             except cv2.error:
                 pencere = False  # ekran yoksa bir daha denemeyip devam et
 
-        if zaman - son_rapor >= 1.0:
+        if zaman - son_rapor >= ayarlar.RAPOR_ARALIGI:
             son_rapor = zaman
             print(
                 "t=%6.1f hiz=%5.1f direksiyon=%+.3f sapma=%s engel=%s %s"
