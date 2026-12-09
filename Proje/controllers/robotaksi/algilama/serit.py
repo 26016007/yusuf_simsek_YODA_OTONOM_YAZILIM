@@ -213,6 +213,9 @@ def algila(kare, son_serit=None):
 
     yarim = 0.5 * (sag_x - orta_x)
     merkez = 0.5 * (orta_x + sag_x)
+    if yarim <= 1e-6:
+        # iki sinir cakisti (bozuk olcum): bolme yapmadan gecersiz say
+        return SeritBilgisi(kus_bakisi=kus, boyama="serit genisligi sifir")
     hata = (merkez - genislik / 2.0) / yarim
 
     # egim: ayni olcum satirinin yukarisindaki serit merkezinin yeri
@@ -221,9 +224,10 @@ def algila(kare, son_serit=None):
     if olcu_ust is not None:
         o_usta, s_usta = olcu_ust
         yarim_ust = 0.5 * (s_usta - o_usta)
-        merkez_ust = 0.5 * (o_usta + s_usta)
-        hata_ust = (merkez_ust - genislik / 2.0) / yarim_ust
-        egim = hata_ust - hata
+        if yarim_ust > 1e-6:
+            merkez_ust = 0.5 * (o_usta + s_usta)
+            hata_ust = (merkez_ust - genislik / 2.0) / yarim_ust
+            egim = hata_ust - hata
 
     return SeritBilgisi(
         gecerli=True,

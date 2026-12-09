@@ -36,6 +36,8 @@ class EngelAlgilayici(object):
         self.adim = ayarlar.LIDAR_ADIM_ILK  # rad/indeks (ilk taramada guncellenir)
 
     def _indeks_araligi(self, n, yarim_aci_derece):
+        if self.adim <= 0.0 or n <= 0:
+            return 0, max(0, n - 1)
         adim = self.adim
         kac = int(round(math.radians(yarim_aci_derece) / adim))
         merkez = n // 2

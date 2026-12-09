@@ -2,21 +2,30 @@
 
 Arac, robotaksi ile ayni serit/engel algilama ve kontrol modullerini kullanir;
 boylece veri setindeki kareler gercek surus kosullarindan gelir. Her N adimda
-kamera karesi JPEG olarak kaydedilir ve ayni karedeki Webots Recognition
-nesneleri YOLO etiketine cevrilir.
+kamera karesi incelenir; varsayilan olarak yalnizca tabela gorunen kareler
+JPEG olarak kaydedilir ve Webots Recognition nesneleri YOLO etiketine cevrilir.
+Ayni tabela kumesinin cok yakin tekrarlari ve hedefe ulasildiginda kayit
+durur; boylece 200-400 kaliteli goruntu hedeflenir.
 
 Moduller ../robotaksi altinda oldugu icin o klasor sys.path'e eklenir.
 Webots controller'i kendi klasorunden calistirdigi icin yollar __file__
 uzerinden hesaplanir; calisma dizinine bagimlilik yoktur.
 
 Ortam degiskenleri:
-    VERI_SURE    : toplam simulasyon suresi, sn (varsayilan 120, 0 = sinirsiz)
-    VERI_ARALIGI : kac adimda bir kare kaydedilsin (varsayilan 5)
-    VERI_KLASORU : cikti kok klasoru (varsayilan Proje/veri)
+    VERI_SURE             : toplam simulasyon suresi, sn (varsayilan 120,
+                            0 = sinirsiz)
+    VERI_ARALIGI          : kac adimda bir kare incelensin (varsayilan 5)
+    VERI_KLASORU          : cikti kok klasoru (varsayilan Proje/veri)
+    VERI_SADECE_ETIKETLI  : 1 = yalnizca tabela gorunen kareleri kaydet
+                            (varsayilan 1); 0 = negatif ornekleri de kaydet
+    VERI_HEDEF            : kaydedilecek goruntu hedefi (varsayilan 320,
+                            0 = sinirsiz)
+    VERI_TEKRAR_ARALIGI   : ayni tabela kumesi icin en kisa kayit araligi,
+                            sn (varsayilan 0.4; 0 = tekrar filtresi kapali)
 
 Cikti:
-    <VERI_KLASORU>/images/kare_<zaman>.jpg
-    <VERI_KLASORU>/labels/kare_<zaman>.txt   (YOLO: sinif cx cy w h)
+    <VERI_KLASORU>/images/kare_<sira>_<zaman>.jpg
+    <VERI_KLASORU>/labels/kare_<sira>_<zaman>.txt  (YOLO: sinif cx cy w h)
 """
 import math
 import os
@@ -51,8 +60,26 @@ def _env_sayi(ad, varsayilan):
         return float(varsayilan)
 
 
+def _env_bayrak(ad, varsayilan):
+    """Ortam degiskenini 0/1, true/false gibi degerlerden bayraga cevirir."""
+    ham = os.environ.get(ad)
+    if ham is None or not str(ham).strip():
+        return bool(varsayilan)
+    deger = str(ham).strip().lower()
+    if deger in ("1", "true", "evet", "yes", "on"):
+        return True
+    if deger in ("0", "false", "hayir", "no", "off"):
+        return False
+    print("UYARI: %s gecersiz (%r), varsayilan %s kullaniliyor"
+          % (ad, ham, "1" if varsayilan else "0"), flush=True)
+    return bool(varsayilan)
+
+
 VERI_SURE = max(0.0, _env_sayi("VERI_SURE", 120.0))
 VERI_ARALIGI = max(1, int(round(_env_sayi("VERI_ARALIGI", 5.0))))
+VERI_SADECE_ETIKETLI = _env_bayrak("VERI_SADECE_ETIKETLI", True)
+VERI_HEDEF = max(0, int(round(_env_sayi("VERI_HEDEF", 320.0))))
+VERI_TEKRAR_ARALIGI = max(0.0, _env_sayi("VERI_TEKRAR_ARALIGI", 0.4))
 
 _ham_klasor = os.environ.get("VERI_KLASORU", "").strip()
 if _ham_klasor:
@@ -165,13 +192,13 @@ def nesne_etiketleri(kamera, gen, yuk):
     return satirlar
 
 
-def kare_kaydet(kare, kamera, zaman):
+def kare_kaydet(kare, kamera, zaman, sira):
     """Kareyi ve varsa etiketlerini yazar; yazilan etiket sayisini doner.
 
     Donus None ise kare kaydedilememistir. 0 ise kare kaydedilmis ama
     gorunen sinif yoktur (YOLO negatif ornegi); bu durumda .txt yazilmaz.
     """
-    ad = "kare_%08.2f" % zaman
+    ad = "kare_%05d_%08.2f" % (sira, zaman)
     goruntu_yolu = os.path.join(GORUNTU_KLASORU, ad + ".jpg")
     try:
         basarili = cv2.imwrite(
@@ -207,8 +234,32 @@ def kare_kaydet(kare, kamera, zaman):
     return len(etiketler)
 
 
+def sinif_kumesi(kamera, gen, yuk):
+    """Bir karede gorunen sinif adlarinin kumesini dondurur (tekrar filtresi)."""
+    kume = set()
+    try:
+        nesneler = kamera.getRecognitionObjects()
+    except (AttributeError, TypeError, ValueError, RuntimeError):
+        return kume
+    for nesne in nesneler or []:
+        try:
+            model = _metin(nesne.getModel()).strip()
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if model in ayarlar.SINIF_ADLARI:
+            kume.add(model)
+    return kume
+
+
 def _simulasyonu_bitir(surucu, kod=0):
     """Controller bitince simulasyonu kapat; hata olsa da cokme."""
+    # Webots, controller loglarini adim sinirlarinda isler; dongu kirlip
+    # adimdan cikilmayinca son ozet satirlari kuyrukta kalip kayboluyor.
+    # Bir adim daha atinca kuyruk isleniyor, sonra cikis yapilabilir.
+    try:
+        surucu.step()
+    except Exception:  # noqa: BLE001 - simulasyon coktuyse sorun degil
+        pass
     try:
         surucu.simulationQuit(kod)
     except Exception:  # noqa: BLE001 - eski surum / yetki sorunu
@@ -276,6 +327,10 @@ def ana():
     kaydedilen = 0
     etiketli = 0
     son_rapor = 0.0
+    sinif_sayaci = dict((ad, 0) for ad in ayarlar.SINIF_ADLARI)
+    son_kume = None
+    son_kayit_zamani = -1e9
+    bitti = False
 
     print("veri_toplayici basladi: sure=%s sn aralik=%d kare klasor=%s"
           % ("sinirsiz" if VERI_SURE <= 0.0 else "%.1f" % VERI_SURE,
@@ -308,10 +363,38 @@ def ana():
         surucu.setBrakeIntensity(0.0)
 
         if kare is not None and adim % VERI_ARALIGI == 0:
-            yazilan = kare_kaydet(kare, kamera, zaman)
-            if yazilan is not None:
-                kaydedilen += 1
-                etiketli += yazilan
+            kume = sinif_kumesi(kamera, kare.shape[1], kare.shape[0])
+            kaydet = True
+            # 1) yalnizca etiketli kareler
+            if VERI_SADECE_ETIKETLI and not kume:
+                kaydet = False
+            # 2) ayni tabela kumesinin cok yakin tekrarlarini atla
+            if kaydet and kume and kume == son_kume \
+                    and (zaman - son_kayit_zamani) < VERI_TEKRAR_ARALIGI:
+                kaydet = False
+            if kaydet:
+                yazilan = kare_kaydet(kare, kamera, zaman, kaydedilen)
+                if yazilan is not None:
+                    kaydedilen += 1
+                    etiketli += yazilan
+                    if kume:
+                        son_kume = kume
+                    son_kayit_zamani = zaman
+                    for ad in kume:
+                        sinif_sayaci[ad] += 1
+                    if kaydedilen % 20 == 0:
+                        dagilim = ", ".join(
+                            "%s:%d" % (ad, sinif_sayaci[ad])
+                            for ad in ayarlar.SINIF_ADLARI if sinif_sayaci[ad])
+                        print("kayit=%d/%s siniflar=%s"
+                              % (kaydedilen,
+                                 VERI_HEDEF if VERI_HEDEF > 0 else "sinirsiz",
+                                 dagilim or "bos"), flush=True)
+                    if VERI_HEDEF > 0 and kaydedilen >= VERI_HEDEF:
+                        print("hedefe ulasildi (%d goruntu), bitiriliyor"
+                              % kaydedilen, flush=True)
+                        bitti = True
+                        break
 
         if zaman - son_rapor >= 5.0:
             son_rapor = zaman
@@ -321,8 +404,20 @@ def ana():
                 flush=True,
             )
 
+    toplam_kutu = etiketli
+    if toplam_kutu > 0:
+        for ad in ayarlar.SINIF_ADLARI:
+            oran = sinif_sayaci[ad] / float(toplam_kutu)
+            if oran > 0.5:
+                print("UYARI: veri seti dengesiz; '%s' tum etiketlerin "
+                      "%%%.0f'ini olusturuyor" % (ad, oran * 100.0),
+                      flush=True)
     print("veri toplama bitti: %d kare, %d etiket, klasor=%s"
           % (kaydedilen, etiketli, VERI_KLASORU), flush=True)
+    print("sinif dagilimi: %s"
+          % ", ".join("%s:%d" % (ad, sinif_sayaci[ad])
+                      for ad in ayarlar.SINIF_ADLARI), flush=True)
+    del bitti  # dongu kirilirken kullanildi; okunurluk icin
     try:
         cv2.destroyAllWindows()
     except Exception:  # noqa: BLE001 - pencere yoksa sorun degil
