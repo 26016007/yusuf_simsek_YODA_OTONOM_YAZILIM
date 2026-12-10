@@ -1,12 +1,13 @@
-# Proje/video — Surus Videosu Uretimi
+﻿# Proje/video — Surus Videosu Uretimi
 
 Bu klasor, odev teslimi icin surus videosunun uretimini ve paylasimini
 belgeler. Video, Webots simülasyonu sirasinda kaydedilen karelerden
 `Proje/video_uret.py` betigi ile tek bir mp4 dosyasina donusturulur.
 
-Videoya konmaz: `robotaksi.mp4` gibi cikti dosyalari `Proje/.gitignore`
-icindeki `*.mp4` deseni ile repoya girmez (bkz. asagida "Video repoya
-konmaz").
+Videoya konmaz: kayit sirasinda olusan gecici `kare_*.png` / `kus_*.png`
+dosyalari ve yeni uretilen mp4 ciktisi `Proje/.gitignore` icindeki
+`*.mp4` deseni ile korunur. Teslim edilen `robotaksi.mp4` ise bilinçli
+olarak `git add -f` ile eklenmistir (bkz. asagida "Video repoda tutulur").
 
 ## Video ne icerir?
 
@@ -94,14 +95,13 @@ $env:ROBOTAKSI_SURE="150"            # 150 s surus -> 150 s (2.5 dk) video
   uzun videoya germek mumkundur ama surus yavas oynatilmis gibi
   gorunur; gercek zamanli oynatma tercih edilir.
 
-## Video repoya konmaz
+## Video repoda tutulur
 
-`robotaksi.mp4` repoya yuklenmez: buyuk ikili dosya oldugu icin
-`Proje/.gitignore` icindeki `*.mp4` deseni onu zaten disarida birakir.
-Video, teslimde **baglanti (link)** olarak verilir (OneDrive / Google
-Drive / YouTube vb., "herkese acik goruntuleme" izniyle). Kayit
-klasorundeki `kare_*.png` / `kus_*.png` dosyalari da gecicidir ve repoya
-alinmaz.
+`robotaksi.mp4` (8,2 MB, 178,6 s) ödev şartı gereği depoya **eklenmiştir**
+(`git add -f`); `Proje/.gitignore` içindeki `*.mp4` deseni, yeni bir kayıt
+sırasında oluşan geçici çıktıların istemeden commit edilmemesi için
+korunmuştur. Kayıt klasöründeki `kare_*.png` / `kus_*.png` dosyaları
+geçicidir ve repoya alınmaz. Rapordaki §9 bağlantısından erişilebilir.
 
 ## Dogrulanmis test (2026-12-09)
 

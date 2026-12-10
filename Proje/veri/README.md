@@ -45,11 +45,13 @@ Sınıf indeksleri `Proje/controllers/robotaksi/ayarlar.py` içindeki
 | 3 | `saga_mecburi` |
 | 4 | `sola_mecburi` |
 
-## Repoya yüklenmez
+## Repoda tutulur
 
-Görüntüler ve etiketler `.gitignore` ile hariç tutulur; depoya commit
-edilmez. Sadece bu README ve controller kodu repoda kalır. Veri setini
-yedeklemek için ayrı bir sürücü/klasör kullanın.
+Bu veri seti (277 görüntü + 291 etiket) ödev şartı gereği depoya **eklenmiştir**
+(toplam ≈8,7 MB). `Proje/.gitignore` içindeki `veri/images/` ve `veri/labels/`
+desenleri, yeni bir toplama sırasında oluşan geçici karelerin istemeden
+commit edilmemesi için korunmuştur; mevcut dosyalar `git add -f` ile bilinçli
+olarak eklenmiştir. Yeni veri toplandığında aynı yöntem izlenebilir.
 
 ## Hedef: 200–400 görüntü
 

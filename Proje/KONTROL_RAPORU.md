@@ -19,17 +19,18 @@
 | `Proje/controllers/robotaksi/` | ✅ var | `robotaksi.py`, `ayarlar.py`, `algilama/`, `kontrol/` |
 | `Proje/controllers/robotaksi/algilama/` | ✅ var | `serit.py`, `tabela.py`, `engel.py`, `__init__.py` |
 | `Proje/controllers/robotaksi/kontrol/` | ✅ var | `direksiyon.py`, `hiz.py`, `__init__.py` |
-| `Proje/veri/` | ✅ var | `veri_toplama.py` (5 satırlık taslak) |
-| `Proje/veri/images/` | ⬜ yok | Veri seti repoda tutulmuyor (`.gitignore` + raporda bağlantı) |
-| `Proje/veri/labels/` | ⬜ yok | Veri seti repoda tutulmuyor (`.gitignore` + raporda bağlantı) |
-| `Proje/model/` | ✅ var | Yalnızca `.gitkeep` |
-| `Proje/model/best.pt` | ⬜ yok | Model henüz eğitilmedi; `tabela.py` model yoksa uyarı verip devam ediyor |
+| `Proje/veri/` | ✅ var | `veri_toplama.py` (5 satırlık taslak), `denetle.py`, `README.md`, `denetim.md` |
+| `Proje/veri/images/` | ✅ var | 277 görüntü (≈8,7 MB), ödev şartı gereği repoda |
+| `Proje/veri/labels/` | ✅ var | 277 etiket dosyası, 291 kutu, YOLO formatı |
+| `Proje/model/` | ✅ var | `egit.py`, `degerlendir.py`, `best.pt`, `sonuc/`, `sonuclar.md` |
+| `Proje/model/best.pt` | ✅ var | 60 epoch eğitilmiş YOLOv8n (6,2 MB); mAP50 = 0,869 |
+| `Proje/video/robotaksi.mp4` | ✅ var | 178,6 s sürüş videosu (8,2 MB), `video_uret.py` ile üretildi |
 | `Proje/26016007_proje.md` | ✅ var | Proje raporu |
 | `Proje/yz_gunlugu.md` | ✅ var | Yapay zekâ günlüğü |
 | `README.md` (depo kökü) | ✅ var | Ödev 5 bölümü eklendi, eski Git/GitHub notları korundu |
 
 **Sonuç:** Ödev 5'in istediği klasör iskeleti (worlds, controllers/robotaksi/{algilama,kontrol}, veri, model) eksiksizdir.
-`Proje/model/.gitkeep` mevcut olduğu için boş model klasörü repoda görünür; `best.pt` gerçekten oluştuğunda aynı klasöre konabilir.
+Veri seti (277 görüntü + 291 etiket), eğitilmiş model (`best.pt`) ve sürüş videosu ödev şartı gereği repoya eklenmiştir.
 
 ---
 

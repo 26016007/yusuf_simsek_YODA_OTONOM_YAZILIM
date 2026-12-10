@@ -85,4 +85,4 @@ program çökmez; yalnızca görüntüler etiketsiz kaydedilir.
 - Recognition nesnesi/API hatası etiketleri boş bırakır, kare kaydı sürer.
 - Çıktı klasörleri yoksa oluşturulur; oluşturulamazsa simülasyon kapatılır.
 
-Veri seti repoya yüklenmez; ayrıntı için `Proje/veri/README.md`.
+Toplanan veri seti (277 görüntü + 291 etiket) repoda tutulur; ayrıntı için `Proje/veri/README.md`.
