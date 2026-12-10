@@ -1,23 +1,23 @@
 # YOLO Veri Seti Denetimi
 
-- Tarih: 2026-12-09 17:42:57
+- Tarih: 2026-12-10 19:06:03
 - Klasor: `C:\Users\yusuf\yusuf_simsek_YODA_OTONOM_YAZILIM\Proje\veri`
 - Sinif sayisi: 5 (dur, saga_donulmez, sola_donulmez, saga_mecburi, sola_mecburi)
-- Durum: **VERI YOK**
+- Durum: **TAMAM**
 
 ## Ozet
 
 | Olcu | Deger |
 |---|---:|
-| Toplam goruntu | 0 |
-| Okunabilir goruntu | 0 |
+| Toplam goruntu | 277 |
+| Okunabilir goruntu | 277 |
 | Bozuk / okunamayan | 0 |
-| Etiketli goruntu | 0 |
+| Etiketli goruntu | 277 |
 | Negatif ornek (etiket yok) | 0 |
 | Bos etiket dosyasi | 0 |
-| Toplam gecerli kutu | 0 |
-| Goruntu basina ortalama kutu | 0.00 |
-| Etiketli goruntu basina ortalama kutu | 0.00 |
+| Toplam gecerli kutu | 291 |
+| Goruntu basina ortalama kutu | 1.05 |
+| Etiketli goruntu basina ortalama kutu | 1.05 |
 | Negatif oran | %0.0 |
 | Bos etiket oran | %0.0 |
 | Yetim etiket dosyasi | 0 |
@@ -26,23 +26,24 @@
 
 | Indeks | Sinif | Kutu | Yuzde |
 |---:|---|---:|---:|
-| 0 | dur | 0 | %0.0 |
-| 1 | saga_donulmez | 0 | %0.0 |
-| 2 | sola_donulmez | 0 | %0.0 |
-| 3 | saga_mecburi | 0 | %0.0 |
-| 4 | sola_mecburi | 0 | %0.0 |
+| 0 | dur | 55 | %18.9 |
+| 1 | saga_donulmez | 75 | %25.8 |
+| 2 | sola_donulmez | 28 | %9.6 |
+| 3 | saga_mecburi | 80 | %27.5 |
+| 4 | sola_mecburi | 53 | %18.2 |
 
-- Kutu bulunmadigi icin en cok/en az sinif yok.
+- En cok orneklenen: `saga_mecburi` (80 kutu)
+- En az orneklenen: `sola_donulmez` (28 kutu)
 
 ## Cozunurluk Dagilimi
 
-- Okunabilir goruntu yok.
+| Cozunurluk | Goruntu |
+|---|---:|
+| 640x480 | 277 |
 
 ## Uyarilar
 
-- images/ klasoru yok
-- labels/ klasoru yok
-- Denetlenecek goruntu bulunamadi.
+- NEGATIF ORAN: %0.0; onerilen %15-25 araliginin altinda.
 
 ## Hatalar
 

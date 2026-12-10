@@ -13,5 +13,6 @@ veri/labels/
 *.mp4
 runs/
 veri/dataset/
+veri/_eski/
 *.pyc
 yolov8n.pt
