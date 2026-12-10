@@ -20,6 +20,11 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
 | 09.12.2026 | Tabela + engel yerleşimi | "Tabelaları yolun sağına, engelleri şerit ortasına koy" | ✅ 5 tabela, 1 trafik ışığı, 2 varil engel yerleştirildi |
 | 09.12.2026 | Otomatik etiketleme | "YOLO veri setini elle etiketlemek yerine Webots Recognition ile sınır kutusu üret" | ✅ Kameraya `Recognition` eklendi; tabela `model` + `recognitionColors` ile tam sınır kutusu veriyor |
 | 09.12.2026 | Lidar montajı | "Lidarı arabanın tepesine koy" | ✅ Tavan üstüne taşındı; 4,5 m'deki varili 4,47 m olarak ölçtü |
+| 10.12.2026 | Veri toplama koşusu | "Aracı otonom dolaştır, kameradan YOLO eğitim seti topla" | İlk koşu `VERI_HEDEF=170` hedefine ~130 m'de ulaşıp durdu; `sola_donulmez` ve `saga_mecburi` hiç toplanmadı, `saga_donulmez` %68 baskın |
+| 10.12.2026 | Veri toplama ayarı ve 2. koşu | "Hedefi 300'e çıkar, süre 520 s yap; dosya adlarına 20000 sıra ofseti ekle, tekrar aralığını 1,2 yap" | ✅ 277 görüntü, 291 etiket; 5 sınıf dengeli (dur 55, saga_donulmez 75, sola_donulmez 28, saga_mecburi 80, sola_mecburi 53) |
+| 10.12.2026 | YOLOv8n ağırlığı | "yolov8n.pt GitHub'dan ~100 KB/s ile iniyor; daha önce indirilen yerel kopyayı kullan" | ✅ Ağırlık (6,2 MB) depo köküne kopyalandı, ultralytics yerel dosyayı kullandı |
+| 10.12.2026 | torchvision CUDA hatası | "Could not run 'torchvision::nms' with arguments from the 'CUDA' backend hatasını teşhis et ve çöz" | ✅ `torch 2.14.1+cu130` kuruluyken `torchvision 0.29.2+cpu` kalmış; `0.29.1+cu130` tekerleği `--no-deps --force-reinstall` ile kuruldu, `nms` CUDA'da test edildi |
+| 10.12.2026 | YOLOv8n eğitimi ve değerlendirmesi | "60 epoch, fliplr=0.0, imgsz=416 ile GPU'da eğit" | ✅ RTX 5060 (CUDA 13.0); Val (55 görüntü): Precision 0,985, Recall 0,872, mAP50 0,869, mAP50-95 0,787; en zayıf `dur` (Recall 0,733), en güçlü `sola_donulmez` (mAP50 1,000). Not: küçük val kümesi nedeniyle sınıf bazında dalgalanma beklenir |
 
 ## İşe yarayan istemler
 
@@ -125,6 +130,37 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
     düşürüldü.
     **Ders:** Bir doyum (clip) değeri, sonradan eklenecek düzeltmeleri de yutuyorsa yanlış yerde
     kırpılıyordur; kırpma, tüm düzeltmeler toplandıktan sonra yapılmalı.
+
+15. **Veri toplama koşusu hedefe erken ulaştı, set dengesiz kaldı:** İlk koşu `VERI_HEDEF = 170`
+    hedefine ~130 m'de ulaşıp durdu; araç parkurun yalnızca ilk kısmını gördü. Sonuç: 2 sınıf
+    (`sola_donulmez`, `saga_mecburi`) hiç toplanmadı, `saga_donulmez` aşırı baskın çıktı (%68).
+    **Düzeltme:** Veri hedefi 300'e çıkarıldı, süre 520 s yapıldı; yeni dosya adları
+    `VERI_SIRA_BASLANGIC = 20000` sıra ofsetiyle üretildi, `VERI_TEKRAR_ARALIGI = 1.2` ile
+    tekrarlar azaltıldı. İkinci koşu: 277 görüntü, 291 etiket, 5 sınıf dengeli
+    (dur 55, saga_donulmez 75, sola_donulmez 28, saga_mecburi 80, sola_mecburi 53).
+    **Ders:** "Hedefe ulaşınca dur" filtresi sınıf dengesini garanti etmez; kapsama (parkurun kaç
+    metresi) hedef sayıdan önemlidir.
+
+16. **YOLOv8n ağırlığı çok yavaş indiriliyordu:** Eğitim betiği `yolov8n.pt`'yi (6,2 MB)
+    GitHub'dan ~100 KB/s ile indirmeye çalıştı; bu hızda eğitim uzun süre bekleyecekti.
+    **Düzeltme:** Daha önce indirilmiş yerel kopya depo köküne kopyalandı ve ultralytics'in onu
+    kullanması sağlandı.
+    **Ders:** Tekrarlayan indirmeleri yerel önbellekten karşılamak, ağa bağımlılığı azaltır.
+
+17. **torchvision, CUDA torch ile sessizce uyumsuzdu:** Eğitim ilk denemede
+    `Could not run 'torchvision::nms' with arguments from the 'CUDA' backend` hatasıyla durdu.
+    Kök neden: `torch` CUDA sürümü (`2.14.1+cu130`) kuruluyken `torchvision` CPU sürümüydü
+    (`0.29.2+cpu`); NMS operatörü CUDA'da derlenmemişti.
+    **Düzeltme:** Eşleşen `torchvision 0.29.1+cu130` tekerleği indirilip
+    `--no-deps --force-reinstall` ile kuruldu; `nms` CUDA'da test edildi (başarılı).
+    **Ders:** `torch` ve `torchvision` sürüm/derleme (cpu vs cuXXX) çiftleri birlikte kontrol
+    edilmeli; yalnızca `torch.cuda.is_available()` yeterli değil.
+
+18. **pip tekerlek dosya adı geçersizdi:** İndirilen tekerlek `torchvision_cu130.whl` adıyla
+    kaydedilince pip "Invalid wheel filename" hatası verip kurulumu reddetti.
+    **Düzeltme:** Dosya, PEP 427 uyumlu tam ada
+    (`torchvision-0.29.1+cu130-cp313-cp313-win_amd64.whl`) çevrilerek kuruldu.
+    **Ders:** pip tekerlek dosya adından sürüm/etiket okur; adlandırma bozulursa kurulum reddedilir.
 
 > Not: Bu dosya proje ilerledikçe güncellenecek; her önemli adımda (şerit takibi, veri toplama,
 > etiketleme, YOLO eğitimi, engel kaçınma) yeni satır eklenecek.
