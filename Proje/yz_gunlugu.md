@@ -219,5 +219,23 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
     karşılaştırmadan "hangi modül durdurdu?" diye tahmin etmek yanıltıcı oldu; log'a duruş
     nedenini yazdırmak gerekliydi.
 
+23. **Veri seti ve video yanlışlıkla repoya konmuştu:** Ödev 5 "veri seti repoya eklenmez,
+    yalnızca bağlantısı verilir" dediği hâlde 277 görüntü + 291 etiket (≈8,7 MB) ve 178,6 s'lik
+    video (8,5 MB) Git takibindeydi. `git rm --cached` ile takipten çıkarıldı, dosyalar diskte
+    bırakıldı; `.gitignore`'a `Proje/veri/images/`, `Proje/veri/labels/`, `Proje/video/*.mp4`
+    eklendi. Bağlantı yerleri `Proje/veri/LINK.md` ve `Proje/video/LINK.md` dosyalarında
+    açıldı, rapor §5/§9 bu dosyalara yönlendirildi. **Ders:** Teslim şartları (neyin repoda,
+    neyin link olarak verileceği) iş bitmeden **kontrol listesine** dönüştürülmeli; yoksa
+    "dosya burada" alışkanlığı şartı ihlal ediyor.
+
+24. **"Araç yere gömülüyor mu?" şüphesi ve hız birimi hatası:** Supervisor'dan okunan gövde
+    konumu z≈0,012'de dengeleniyor, yol üst yüzeyi ise 0,03; aradaki ≈1,8 cm süspansiyon
+    sıkışması + temas yumuşaklığından geliyor. Aracı yandan dört farklı açıdan render edip
+    doğruladım: tekerlekler asfalta basıyor, gövde/teker clip yok, araç 2 m'den bırakılınca
+    aynı dengeye oturuyor. Ayrıca `ayarlar.py` ve `hiz.py` yorumlarında hız birimi `km/s`
+    yazıyordu; `setCruisingSpeed` km/h aldığı için yorumlar `km/h` (ivme `km/h/s`) olarak
+    düzeltildi. **Ders:** Görsel şüpheyi ölçümle (z, temas) doğrulamak gerekiyor; birim
+    etiketi yanlışsa sayı doğru olsa da parametre yorumu yanlış olur.
+
 > Not: Bu dosya proje ilerledikçe güncellenecek; her önemli adımda (şerit takibi, veri toplama,
 > etiketleme, YOLO eğitimi, engel kaçınma) yeni satır eklenecek.

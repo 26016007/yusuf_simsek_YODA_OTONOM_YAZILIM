@@ -95,13 +95,14 @@ $env:ROBOTAKSI_SURE="150"            # 150 s surus -> 150 s (2.5 dk) video
   uzun videoya germek mumkundur ama surus yavas oynatilmis gibi
   gorunur; gercek zamanli oynatma tercih edilir.
 
-## Video repoda tutulur
+## Video repoda tutulmaz
 
-`robotaksi.mp4` (8,2 MB, 178,6 s) ödev şartı gereği depoya **eklenmiştir**
-(`git add -f`); `Proje/.gitignore` içindeki `*.mp4` deseni, yeni bir kayıt
-sırasında oluşan geçici çıktıların istemeden commit edilmemesi için
-korunmuştur. Kayıt klasöründeki `kare_*.png` / `kus_*.png` dosyaları
-geçicidir ve repoya alınmaz. Rapordaki §9 bağlantısından erişilebilir.
+`robotaksi.mp4` (8,5 MB, 178,6 s) **ödev şartı gereği depoya yüklenmez**;
+YouTube (tercih) veya Google Drive bağlantısı olarak verilir. Bağlantı
+[`LINK.md`](LINK.md) dosyasında ve rapordaki §9'da tutulur. `.gitignore`
+içindeki `*.mp4` deseni hem bu dosyayı hem de yeni kayıt sırasında oluşan
+geçici çıktıları takip dışında tutar. Kayıt klasöründeki `kare_*.png` /
+`kus_*.png` dosyaları geçicidir ve repoya alınmaz.
 
 ## Dogrulanmis test (2026-12-09)
 

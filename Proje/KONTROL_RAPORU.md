@@ -17,20 +17,20 @@
 | `Proje/worlds/textures/` | ✅ var | 5 tabela dokusu: `dur.png`, `saga_donulmez.png`, `sola_donulmez.png`, `saga_mecburi.png`, `sola_mecburi.png` |
 | `Proje/controllers/` | ✅ var | — |
 | `Proje/controllers/robotaksi/` | ✅ var | `robotaksi.py`, `ayarlar.py`, `algilama/`, `kontrol/` |
-| `Proje/controllers/robotaksi/algilama/` | ✅ var | `serit.py`, `tabela.py`, `engel.py`, `__init__.py` |
+| `Proje/controllers/robotaksi/algilama/` | ✅ var | `serit.py`, `tabela.py`, `engel.py`, `trafik.py`, `__init__.py` |
 | `Proje/controllers/robotaksi/kontrol/` | ✅ var | `direksiyon.py`, `hiz.py`, `__init__.py` |
-| `Proje/veri/` | ✅ var | `veri_toplama.py` (5 satırlık taslak), `denetle.py`, `README.md`, `denetim.md` |
-| `Proje/veri/images/` | ✅ var | 277 görüntü (≈8,7 MB), ödev şartı gereği repoda |
-| `Proje/veri/labels/` | ✅ var | 277 etiket dosyası, 291 kutu, YOLO formatı |
+| `Proje/veri/` | ✅ var | `denetle.py`, `README.md`, `LINK.md`, `denetim.md`, `_eski/` (yerel) |
+| `Proje/veri/images/` | ✅ var (yerel) | 277 görüntü (≈8,7 MB); ödev şartı gereği repoda değil |
+| `Proje/veri/labels/` | ✅ var (yerel) | 277 etiket dosyası, 291 kutu, YOLO formatı; repoda değil |
 | `Proje/model/` | ✅ var | `egit.py`, `degerlendir.py`, `best.pt`, `sonuc/`, `sonuclar.md` |
 | `Proje/model/best.pt` | ✅ var | 60 epoch eğitilmiş YOLOv8n (6,2 MB); mAP50 = 0,869 |
-| `Proje/video/robotaksi.mp4` | ✅ var | 178,6 s sürüş videosu (8,2 MB), `video_uret.py` ile üretildi |
+| `Proje/video/robotaksi.mp4` | ✅ var (yerel) | 178,6 s sürüş videosu (8,5 MB); ödev şartı gereği repoda değil, [`video/LINK.md`](../video/LINK.md) bağlantısı verilir |
 | `Proje/26016007_proje.md` | ✅ var | Proje raporu |
 | `Proje/yz_gunlugu.md` | ✅ var | Yapay zekâ günlüğü |
 | `README.md` (depo kökü) | ✅ var | Ödev 5 bölümü eklendi, eski Git/GitHub notları korundu |
 
 **Sonuç:** Ödev 5'in istediği klasör iskeleti (worlds, controllers/robotaksi/{algilama,kontrol}, veri, model) eksiksizdir.
-Veri seti (277 görüntü + 291 etiket), eğitilmiş model (`best.pt`) ve sürüş videosu ödev şartı gereği repoya eklenmiştir.
+Eğitilmiş model (`best.pt`) repoda tutulur; veri seti (277 görüntü + 291 etiket) ve sürüş videosu ödev şartı gereği repoya **konmaz**, bağlantıları `veri/LINK.md` ve `video/LINK.md` dosyalarında verilir.
 
 ---
 
@@ -118,7 +118,7 @@ Tabloda "etkisi" sütunu, değerin davranışı gerçekten değiştirip değişt
 ### 3.4 Diğer notlar
 
 - `README.md` depo kökünde eski Git/GitHub notlarını koruyacak şekilde genişletildi; Ödev 5 başlığı, klasör ağacı, çalıştırma adımları ve ortam değişkenleri eklendi. Satır sonları CRLF olarak korundu.
-- `Proje/veri/veri_toplama.py` yalnızca docstring'den oluşan bir taslaktır (5 satır); veri toplama akışı henüz kodlanmamış.
+- `Proje/veri/veri_toplama.py` (yalnızca docstring'den oluşan eski taslak) kaldırıldı; veri toplama akışı `Proje/controllers/veri_toplayici/` altındaki gerçek toplayıcı controller ile yürütülüyor.
 - `Proje/yz_gunlugu.md` içindeki "Yapay zekânın hatalı yönlendirdiği durumlar" listesi **1–11 arası kesintisiz** numaralandırılmıştır; numara düzeltmesi gerekmedi. (Listenin 6. ve 7. maddeleri arasına bir "Kayıtlar" tablosu satırı girmiş durumda; bu bir içerik/yerleşim sorunudur ve görev kuralı gereği dokunulmadı.)
 - Depoda `Proje/model/runs/`, `Proje/veri/dataset/`, `Proje/veri/ham/`, `Proje/veri/runs/` gibi eğitim çıktıları için `.gitignore` kuralları hazır; henüz bu klasörler oluşmamış.
 
