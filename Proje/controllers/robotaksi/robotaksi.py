@@ -11,6 +11,7 @@ Ayiklamak icin iki pencere acilir: tespit edilen cizgilerin cizildigi
 kamera goruntusu ve kus bakisi (perspektif) goruntusu. Batch modunda
 pencere acilmaz.
 """
+import math
 import os
 import sys
 
@@ -22,7 +23,7 @@ from vehicle import Driver
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import ayarlar  # noqa: E402
-from algilama import engel, serit, tabela  # noqa: E402
+from algilama import engel, serit, tabela, trafik  # noqa: E402
 from kontrol import direksiyon, hiz  # noqa: E402
 
 
@@ -47,6 +48,12 @@ def ana():
 
     kamera = surucu.getDevice(ayarlar.KAMERA_AD)
     kamera.enable(ayarlar.KAMERA_YENILEME)
+    # DUR tabelasina olan mesafe icin Recognition ayri bir akis; yalnizca
+    # enable() goruntuyu acar. Yoksa Webots "disabled device" hatasi verir.
+    try:
+        kamera.recognitionEnable(ayarlar.KAMERA_YENILEME)
+    except Exception:  # noqa: BLE001 - recognition yoksa kutu boyutuna duseriz
+        pass
     lidar = surucu.getDevice(ayarlar.LIDAR_AD)
     lidar.enable(ayarlar.LIDAR_YENILEME)
 
@@ -55,6 +62,8 @@ def ana():
     tabela_algila = tabela.TabelaAlgilayici()
     direksiyon_k = direksiyon.DireksiyonKontrolcusu()
     hiz_k = hiz.HizKontrolcusu()
+    trafik_isigi = trafik.TrafikIsigi(surucu)
+    arac_dugum = surucu.getFromDef(ayarlar.ARAC_DEF_ADI)
 
     dt = ayarlar.ZAMAN_ADIMI / 1000.0
     zaman = 0.0
@@ -62,6 +71,7 @@ def ana():
     son_rapor = 0.0
     son_kayit = -1e9
     pencere = ayarlar.PENCERE_GOSTER
+    onceki_konum = None
 
     if ayarlar.KAYIT_KLASORU:
         os.makedirs(ayarlar.KAYIT_KLASORU, exist_ok=True)
@@ -79,19 +89,41 @@ def ana():
         kare = kare_oku(kamera)
         serit_b = serit_algila.isle(kare) if kare is not None else None
         engel_b = engel_algila.isle()
-        dur = tabela_algila.duruyor_mu(zaman)
-        tablolar = tabela_algila.isle(kare, zaman) if kare is not None else []
+        # Tabela tespiti once calisir; DUR karari ayni karede degerlendirilsin
+        tablolar = tabela_algila.isle(kare, zaman, kamera) \
+            if kare is not None else []
+        dur = tabela_algila.duruyor_mu(zaman, surucu.getCurrentSpeed())
+        # Trafik isigi: kirmizida ve isik onumuzdeyken dur
+        arac_konum = arac_dugum.getPosition() if arac_dugum is not None else None
+        # Gercekten kat edilen mesafe (m): engelden kacinma karari verilen hiz
+        # komutuna degil, Supervisor'dan okunan konum farkina dayanir.
+        yol_mesafesi = 0.0
+        if arac_konum is not None and onceki_konum is not None:
+            yol_mesafesi = math.dist(arac_konum, onceki_konum)
+            if yol_mesafesi > 1.0:   # isinlanma / sahne sifirlama korumasi
+                yol_mesafesi = 0.0
+        onceki_konum = arac_konum
+        arac_yon = None
+        if arac_dugum is not None:
+            try:
+                m = arac_dugum.getOrientation()
+                arac_yon = (m[0], m[3])  # yerel x ekseni = aracin ilerleme yonu
+            except Exception:  # noqa: BLE001 - yon yoksa oklit mesafesine duser
+                arac_yon = None
+        trafik_dur = trafik_isigi.durmali_mi(zaman, arac_konum, arac_yon)
+        if trafik_dur:
+            dur = True
 
         if serit_b is not None and serit_b.gecerli:
             egim = serit_b.egim
         else:
             egim = 0.0
 
-        aci = direksiyon_k.hesapla(serit_b, engel_b, dt,
-                                   surucu.getCurrentSpeed())
+        aci = direksiyon_k.hesapla(serit_b, engel_b, dt, yol_mesafesi)
         surucu.setSteeringAngle(aci)
 
-        hedef = hiz_k.hedef_hiz(egim, engel_b, duruyor=dur)
+        hedef = hiz_k.hedef_hiz(egim, engel_b, duruyor=dur,
+                                kacinma=direksiyon_k.kacma_modu)
         hiz_k.uygula(surucu, hedef, dt)
         surucu.setBrakeIntensity(ayarlar.FREN_GUCU if dur else 0.0)
 
@@ -145,6 +177,18 @@ def ana():
                     ),
                     flush=True,
                 )
+            if ayarlar.TABELA_TESHIS and arac_konum is not None:
+                print("  konum=(%.1f, %.1f) isik=%s"
+                      % (arac_konum[0], arac_konum[1],
+                         trafik_isigi.durum_metni(zaman)), flush=True)
+            if ayarlar.SERIT_TESHIS:
+                if serit_b is not None and serit_b.gecerli:
+                    print("  serit hata=%+.2f egim=%+.2f satir=%s orta=%.0f sag=%.0f"
+                          % (serit_b.hata, serit_b.egim, serit_b.satir,
+                             serit_b.orta_x, serit_b.sag_x), flush=True)
+                else:
+                    print("  serit yok: %s" % (
+                        serit_b.boyama if serit_b is not None else "-"), flush=True)
 
     cv2.destroyAllWindows()
     print("simulasyon kapandi", flush=True)

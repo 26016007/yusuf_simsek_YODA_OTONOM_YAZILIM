@@ -1,4 +1,4 @@
-"""Projenin tum ayarlanabilir parametreleri.
+﻿"""Projenin tum ayarlanabilir parametreleri.
 
 Esik degerleri, hizlar ve kontrolcu katsayilari burada toplanir.
 Diger moduller sabit sayi yazmak yerine bu dosyadan okur; boylece
@@ -43,13 +43,13 @@ ASFALT_BOSLUK_PIKSEL = 45    # kesikli orta cizginin actigi bosluk bu kadar birl
 OLCUM_BANT_GENISLIGI = 4     # bilgi: sapma tek satirda olculur (kullanilmiyor)
 EGIM_SATIR_MESAFESI = 70     # olcum satirinin bu kadar ustunden egim cikarilir
 MIN_KARE_BOYUT = 60          # bundan kucuk goruntuler bozuk sayilir
+TUREV_SINIRI = 3.0           # 1/s, hata turevinin kirpildigi sinir
 CIZGI_GENISLETME = 15        # asfalt maskesini yol cevresine genisletme cekirdegi
 CIZGI_BOSLUK_PIKSEL = 6      # orta cizgi piksel kumelerini ayiran bosluk
 DOGRU_MIN_YAYILIM = 20.0     # dogru uydurmak icin gereken en az dikey yayilim (piksel)
 AYKIRI_TUR = 4               # aykiri nokta ayiklama turu
 AYKIRI_ESIK = 3.0            # aykiri nokta icin en az sapma (piksel)
 AYKIRI_YUZDELIK = 70         # aykiri esigi bu yuzdelikten buyuk olmali
-OLCUM_SATIR_PAYI = 5         # olcum satiri ROI ustune bu kadar yakinsa varsayilana don
 HATA_SINIRI = 2.0            # kontrolcuya giden toplam hatanin kirpildigi sinir
 HATA_HAM_SINIRI = 4.0        # olcumun kirpildigi sinir (sol seritte hata ~2 olur,
                              # 2.0'da kirpinca kacinma kaydirmasi duzeltemiyordu)
@@ -70,13 +70,15 @@ KD = 0.35
 INTEGRAL_SINIRI = 0.6
 EGIM_KAZANCI = 0.25          # ilerideki viraji onceden gorup direksiyona ekle
 MAKS_DIREKSIYON = 0.45       # rad
+DIREKSIYON_HIZ_SINIRI = 2.5  # rad/s, direksiyonun bir karede en fazla degisimi
+                             # (tek karelik olcum hatasi +0.45'e sicratmasin)
 INTEGRAL_SONUM = 0.9         # serit kaybolunca integral teriminin sonum katsayisi
 
 # --- Hiz kontrolu ---
 TABAN_HIZ = 11.0             # km/s
 VIRAJ_HIZI = 5.0             # km/s, virajda
 VIRAJ_EGIM_OLCEGI = 1.2      # egim bu degere bolunerek 0-1 viraj siddeti olur
-ENGEL_YAVAS_HIZ = 3.0        # km/s, engel yaklasirken
+ENGEL_YAVAS_HIZ = 8.0        # km/s, engel yaklasirken / kacinma manevrasi boyunca
 DUR_HIZI = 0.0
 MAKS_HIZ = 14.0
 HIZ_IVMESI = 4.0             # km/s^2, hizin hedefe yaklasma hizi
@@ -85,7 +87,21 @@ FREN_GUCU = 0.6              # 0-1, DUR sirasinda fren siddeti
 # --- Engel kacma (lidar) ---
 LIDAR_ON_ACI = 25            # derece, yalnizca aracin kendi seridi
 ENGEL_MESAFESI = 12.0        # m, bundan yakinda engel (varil ~11 m'de gorunur)
-ENGEL_YARI_SERIT_GENISLIGI = 1.6  # m, bu yanal sapmadan uzak nesneler engel sayilmaz
+ENGEL_YARI_SERIT_GENISLIGI = 2.3  # m, bu yanal sapmadan uzak nesneler engel sayilmaz
+                                  # (serit merkezi ~1,75 m; arac orta cizgiye kaydiginda
+                                  #  engel ~1,75 m yanda kalir. 1,6 olunca varil filtreden
+                                  #  eleniyor ve arac ona carpiyordu. 2,3 m hem varili
+                                  #  yakalar hem yol kenarindaki tabelalari (~5 m) eler.)
+ENGEL_CORE_ACI = 20          # derece, engel yalnizca koninin bu cekirdek
+                             # kisminda sayilir; koni kenarindaki yola paralel
+                             # yuzeyler (kaldirim/bordur) sahte engel uretmesin
+ENGEL_GENIS_ACI = 45         # derece, "engel hala onumuzde mi" olcumu bu
+                             # GENIS konide yapilir. Kacinma sirasinda arac
+                             # yana kacinca engel cekirdek koniden cikar; genis
+                             # koni sayesinde arac engeli gecmeden donmez.
+ENGEL_GENIS_YANAL_GENISLIGI = 3.2  # m, kacinma sirasinda "engel hala onumuzde mi"
+                                   # sorusu bu genis yanal pencereden sorulur; arac
+                                   # sol seride kacinca bile varil 3,2 m icinde kalir
 # Zemin yankisi genis bir yay boyunca ayni mesafede doner; varil ise birkac
 # isina dusen dar bir nesnedir. Bu oranla zemin/duvar gibi genis yuzeyler
 # engel sayilmaz (fren yapip arac one yatinca zemin yankisi esige girse bile).
@@ -96,14 +112,26 @@ ENGEL_KUME_TOLERANS = 0.40  # m, ayni nesneye ait sayilan isin mesafe farki
 YAN_SEKTOR_DIS = 45           # derece, yan serit kontrol sektorunun dis siniri
 YAN_SEKTOR_IC = 10            # derece, ... ic siniri
 YAN_SERIT_BOS_MESAFE = 4.0   # m, yan serit bos sayilmasi icin gereken aciklik
-KACINMA_OFFSETI = -2.0       # serit birimi, engel varken hedef (sol serit merkezi)
+KACINMA_OFFSETI = -1.6       # serit birimi, engel varken hedef (sol serit)
 KACINMA_ONAY_ADIM = 3        # kare, kacinma baslamadan once ust uste engel gorulmesi
-KACINMA_DEGISIM_HIZI = 0.35  # serit birimi/s, hedef kaymanin kademeli uygulanma hizi
-                             # 1.2 cok hizliydi: donus 1,7 s'de bitiyor, arac savruluyordu
-KACINMA_SURESI = 25.0        # s, en uzun manevra suresi (18 m gecis + ~6 s kademeli donus)
-KACINMA_SERBEST_MESAFE = 18.0  # m, engel gecildikten sonra seride donmeden once
-                               # (varil +-25 derece koniden ~7,5 m onde cikar; arac boyu
-                               #  ~4,8 m ve donus kaymasi ~2 m eklenince 18 m guvenli)
+KACINMA_DEGISIM_HIZI = 0.40  # serit birimi/s, hedef kaymanin KADEMELI GIRIS hizi
+                             # 1.2 cok hizliydi: giris 1,7 s'de bitiyor, arac savruluyordu
+KACINMA_DONUS_HIZI = 0.90    # serit birimi/s, engel gecildikten sonra SERIDE DONUS hizi
+                             # Donus kaza riski tasimadigi icin daha hizli olabilir; eski
+                             # tek-hiz (0,35) yuzunden arac engeli gectikten cok sonra,
+                             # 4 s boyunca sol seritte surukleniyordu.
+KACINMA_SURESI = 22.0        # s, en uzun manevra suresi (guvenlik ust siniri)
+KACINMA_MIN_MESAFE = 18.0    # m, kacinma basladiktan sonra EN AZ bu kadar yol
+                             # gidilmeden seride donulmez. Lidar engeli ~11-12 m'de
+                             # goruyor; aracin onu engeli gecip arkasini temizlemesi
+                             # icin ~11 m + arac boyu (4,9 m) + pay gerekir.
+                             # Eskiden engel koniden cikinca "gecildi" sayiliyordu;
+                             # arac engelin 9 m gerisinde seride donup ona carpiyordu.
+KACINMA_SERBEST_MESAFE = 2.0   # m, engel artik gorunmedikten sonra seride donmeden
+                               # once gidilecek ek mesafe (min mesafe zaten garantili)
+YAN_GECIS_MESAFE = 5.5       # m, yan sektorde (40-90 derece) bu kadar yakinsa
+                             # engel hala yanimizda sayilir; seride donus beklenir
+                             # (zemin ~7,2 m, tabela direkleri ~6,9 m dondurur)
 GUVENLI_MESAFE = 2.5         # m, bundan yakinsa dur (son care)
 KMH_MPS = 3.6                # km/h -> m/s boleni (Webots hizi km/h dondurur)
 
@@ -122,6 +150,25 @@ SINIF_ADLARI = [
 TABELA_ARALIGI = 4          # kac adimda bir YOLO calistirilsin
 DUR_SURESI = 2.5            # s, DUR tabelasinda bekleme
 DUR_TEKRAR_ARALIGI = 30.0   # s, ayni tabelayi tekrar saymamak icin
+DUR_EN_KUCUK_BOYUT = 0.16   # DUR icin en kucuk kutu yuksekligi / goruntu yuksekligi
+# (tabela uzaktayken ~0.05, yanindayken ~0.15-0.22)
+# NOT: Recognition sensoru varsa once DUR_DURMA_MESAFESI kullanilir; bu
+# deger yalnizca sensor yoksa devreye giren yedek esiktir.
+DUR_DURMA_MESAFESI = 7.0    # m, DUR tabelasina bu kadar kalinca dur (Recognition)
+DUR_DURMA_HIZI = 0.5        # km/h, bu hizin altinda arac "durdu" sayilir
+DUR_AZAMI_BEKLEME = 9.0     # s, guvenlik: fren ise yaramazsa bile en gec birak
+
+# --- Trafik isigi (Supervisor ile yakit/sondurulur) ---
+TRAFIK_ISIGI_ADI = "TRAFIK_ISIGI"      # dunya dosyasindaki DEF etiketi
+ARAC_DEF_ADI = "ARAC"                  # arac dugumunun DEF etiketi
+TRAFIK_KIRMIZI_SURESI = 10.0           # s, kirmizi yanma suresi
+TRAFIK_YESIL_SURESI = 12.0             # s, yesil yanma suresi
+TRAFIK_DURMA_MESAFESI = 6.0            # m, isik ARACIN ONUNDE ve bu kadar ilerideyken dur
+                                       # (ileri dogrultuda olculur; isik geride kalinca
+                                       #  artik arac tutulmaz)
+TRAFIK_YANAL_SINIRI = 5.0              # m, isigin yanal uzakligi bundan buyukse
+                                       # "onumuzde" sayilmaz (virajlarda yanlis durusu onler)
+
 GORUNTULEME_ARALIGI = 2     # kac adimda bir pencere gosterilsin
 PENCERE_GOSTER = os.environ.get("ROBOTAKSI_PENCERE", "1") == "1"
 # Test icin: bu saniyeden sonra simulasyonu bitirir (0 = sinirsiz)
@@ -131,7 +178,12 @@ KAYIT_KLASORU = os.environ.get("ROBOTAKSI_KAYIT", "")
 KAYIT_ARALIGI = float(os.environ.get("ROBOTAKSI_KAYIT_ARALIGI", "2.0"))  # s, kare kayit araligi
 # Test icin: lidar ham ozetini loga yazdirir (filtrelerden once)
 ENGEL_TESHIS = os.environ.get("ROBOTAKSI_ENGEL_DEBUG", "0") == "1"
+# Test icin: YOLO tespitlerini, DUR tetiklenmesini ve arac konumunu loglar
+TABELA_TESHIS = os.environ.get("ROBOTAKSI_TABELA_DEBUG", "0") == "1"
+# Test icin: serit olcumunu (hata, egim, olcum satiri) loglar
+SERIT_TESHIS = os.environ.get("ROBOTAKSI_SERIT_DEBUG", "0") == "1"
 RAPOR_ARALIGI = 1.0  # s, konsola durum satiri yazma araligi
 
 # --- Arac ---
 ARAC_HIZ_BIRIMI = "km/s"
+

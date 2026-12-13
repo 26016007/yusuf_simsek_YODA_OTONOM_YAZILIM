@@ -174,7 +174,6 @@ def algila(kare, son_serit=None):
     genislik = kare.shape[1]
     upt = max(1, min(ayarlar.SERIT_ROI_UPS, kare.shape[0] - 10))
     alt = max(upt + 10, min(ayarlar.SERIT_ROI_ALT, kare.shape[0] - 1))
-    olcum = int(max(upt + 1, min(ayarlar.SERIT_OLCUM_SATIRI, alt - 1)))
 
     asfalt, cizgi = _maskeler(kare)
     kus = _kus_bakisi(cv2.cvtColor(asfalt * 255, cv2.COLOR_GRAY2BGR))
@@ -197,14 +196,14 @@ def algila(kare, son_serit=None):
         eski_gen = son_serit.sag_x - son_serit.orta_x
         sag_k = [orta_k[0], orta_k[1] + eski_gen]
 
-    # Olcum satiri: cizgi noktalarinin araca en yakin (en alt) oldugu satir.
-    # Uzun ekstrapolasyon egrilik yuzunden hata yapiyordu; gercek noktanin
-    # bulundugu satirda olcmek bunu onler. Cizgi hic yoksa varsayilan satir.
-    olcum_satiri = olcum
-    if orta_nokta:
-        en_alt = max(y for (y, _x) in orta_nokta)
-        if en_alt >= upt + ayarlar.OLCUM_SATIR_PAYI:
-            olcum_satiri = int(en_alt)
+    # Olcum satiri SABITTIR. Daha once "cizginin gorunen en alt noktasi"
+    # kullaniliyordu; ancak kesikli cizginin boslugu ROI'nin altina denk
+    # geldiginde satir bir karede 354'ten 300'e zip liyordu. Bu ziplama
+    # hatayi ve egimi (dolayisiyla turev terimini) bozup direksiyonu doyuma
+    # sokuyordu. Sabit satir, kesikli cizgi bosluklarina karsi dayaniklidir:
+    # dogrular tum ROI noktalarindan uyduruldugu icin satir 330'da deger
+    # her zaman tanimlidir.
+    olcum_satiri = int(max(upt + 1, min(ayarlar.SERIT_OLCUM_SATIRI, alt - 1)))
 
     olcu = _hedef(sag_k, orta_k, olcum_satiri)
     if olcu is None:

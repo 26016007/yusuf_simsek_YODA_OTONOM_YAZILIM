@@ -355,6 +355,13 @@ Road {
 }
 
 Solid {
+  name "zemin_kaplama"
+  translation 30.597 25.607 -0.070
+  children [ ]
+  boundingObject Box { size 131.2 108.8 0.20 }
+}
+
+DEF TRAFIK_ISIGI Solid {
   name "trafik_isigi"
   translation 20.701 -6.670 0.030
   children [
@@ -375,29 +382,30 @@ Solid {
           appearance PBRAppearance { baseColor 0.08 0.09 0.10 roughness 0.8 metalness 0.2 }
           geometry Box { size 0.16 0.42 1.05 }
         }
-        Transform {
+        Solid {
+          name "isik_kirmizi"
           translation 0.09 0 0.31
           children [
             Shape {
-              appearance PBRAppearance { baseColor 0.85 0.05 0.05 emissiveColor 0.9 0.05 0.05 roughness 0.3 }
+              appearance DEF ISIK_KIRMIZI_GORUNUM PBRAppearance {
+                baseColor 0.85 0.05 0.05
+                emissiveColor 0.9 0.05 0.05
+                roughness 0.3
+              }
               geometry Sphere { radius 0.12 }
             }
           ]
         }
-        Transform {
-          translation 0.09 0 0.00
-          children [
-            Shape {
-              appearance PBRAppearance { baseColor 0.25 0.08 0.02 roughness 0.5 }
-              geometry Sphere { radius 0.12 }
-            }
-          ]
-        }
-        Transform {
+        Solid {
+          name "isik_yesil"
           translation 0.09 0 -0.31
           children [
             Shape {
-              appearance PBRAppearance { baseColor 0.05 0.18 0.06 roughness 0.5 }
+              appearance DEF ISIK_YESIL_GORUNUM PBRAppearance {
+                baseColor 0.05 0.18 0.06
+                emissiveColor 0 0 0
+                roughness 0.5
+              }
               geometry Sphere { radius 0.12 }
             }
           ]
@@ -732,11 +740,12 @@ Solid {
   }
 }
 
-BmwX5 {
+DEF ARAC BmwX5 {
   translation 6.000 -1.750 0.430
   rotation 0 0 1 0.00000
   name "robotaksi"
   controller "robotaksi"
+  supervisor TRUE
   color 0.10 0.32 0.72
   windshieldWipers FALSE
   sensorsSlotTop [
@@ -755,7 +764,6 @@ BmwX5 {
         occlusion 0
         frameColor 1 0 0
         frameThickness 2
-        segmentation TRUE
       }
     }
     Lidar {

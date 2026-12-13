@@ -17,7 +17,7 @@ class HizKontrolcusu(object):
     def _sinirla(deger, alt, ust):
         return max(alt, min(ust, deger))
 
-    def hedef_hiz(self, egim, engel_bilgisi, duruyor=False):
+    def hedef_hiz(self, egim, engel_bilgisi, duruyor=False, kacinma=False):
         """Durum bilgisinden istenen hizi (km/s) hesaplar."""
         if duruyor:
             return ayarlar.DUR_HIZI
@@ -27,9 +27,12 @@ class HizKontrolcusu(object):
         viraj_orani = min(1.0, abs(egim) / ayarlar.VIRAJ_EGIM_OLCEGI)
         hedef = hedef - (hedef - ayarlar.VIRAJ_HIZI) * viraj_orani
 
-        if engel_bilgisi is not None and engel_bilgisi.var:
+        # Manevra boyunca yavas kal: engel koniden cikinca hiz hemen
+        # yukselmesin, arac sol seritte engelin yanindan sakin gecsin.
+        if kacinma or (engel_bilgisi is not None and engel_bilgisi.var):
             hedef = min(hedef, ayarlar.ENGEL_YAVAS_HIZ)
-            if engel_bilgisi.mesafe < ayarlar.GUVENLI_MESAFE:
+            if engel_bilgisi is not None and engel_bilgisi.var \
+                    and engel_bilgisi.mesafe < ayarlar.GUVENLI_MESAFE:
                 hedef = ayarlar.DUR_HIZI
         return self._sinirla(hedef, 0.0, ayarlar.MAKS_HIZ)
 

@@ -5,6 +5,10 @@ Bu klasör, Webots parkurunda toplanan kamera görüntülerini ve otomatik
 `Proje/controllers/veri_toplayici/` altındadır; kullanımı oradaki
 `README.md` dosyasında anlatılır.
 
+> **Ödev 5 notu:** Veri seti repoya yüklenmez (`.gitignore` → `Proje/veri/images/`,
+> `Proje/veri/labels/`). Arşivin bağlantısı ve yeniden eğitim adımları
+> [`LINK.md`](LINK.md) dosyasındadır.
+
 ## Klasör yapısı
 
 ```

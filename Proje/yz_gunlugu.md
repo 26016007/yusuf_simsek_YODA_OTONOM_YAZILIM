@@ -115,7 +115,8 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
     hâlâ 7,5 m öndeydi (3,5 m yanal mesafe / tan 25°), yani 9 m'lik serbest mesafe geometrik olarak
     da yetersizdi.
     **Düzeltme:** `KMH_MPS = 3.6` ile m/s'ye çevrildi, `KACINMA_SERBEST_MESAFE` 18 m'ye çıkarıldı
-    (7,5 m koni çıkışı + 4,8 m araç boyu + ~2 m dönüş kayması + pay).
+    (7,5 m koni çıkışı + 4,8 m araç boyu + ~2 m dönüş kayması + pay). **Not:** Bu düzeltme tek
+    başına yetmedi; asıl kök neden ve kalıcı çözüm 20. maddede anlatılıyor.
     **Ders:** Bir sensör API'sinin birimini varsaymak, sessizce 3,6 kat hata üretir; birim dönüşümü
     tek bir sabit üzerinden ve yorumla yapılmalı.
 
@@ -161,6 +162,62 @@ işe yarayan istemleri ve aracın hatalı yönlendirdiği durumları yazıyorum.
     **Düzeltme:** Dosya, PEP 427 uyumlu tam ada
     (`torchvision-0.29.1+cu130-cp313-cp313-win_amd64.whl`) çevrilerek kuruldu.
     **Ders:** pip tekerlek dosya adından sürüm/etiket okur; adlandırma bozulursa kurulum reddedilir.
+
+19. **Model eğitildikten sonra simülasyonda hiç denenmemişti; DUR yanlış yerde çalışıyordu:**
+    Eğitim bitince yapılan ilk denemede açılış satırı "YOLO yuklenmedi" yazdı ve DUR
+    tabelasında hiç duruş görülmedi. Önce panikle "model yüklenmiyor" sanıldı; oysa
+    `__init__` içinde yükleme yapılmadığı için mesaj ilk `isle()` çağrısından önce
+    yazılıyordu ve gerçek durumu değil, "henüz denenmedi" durumunu gösteriyordu. Geçici
+    tanı çıktıları eklendiğinde modelin gerçekten yüklendiği ve `dur 0.72-0.97` güvenle
+    tespit ettiği görüldü. Asıl hata başkaydı: araç DUR tabelasını **35 m uzaktan**
+    gördüğü ilk karede (parkurun başında, t≈0,1 s) duruyor, 30 s'lik tekrar filtresi
+    yüzünden tabelanın yanına vardığında (t≈12 s) bir daha durmuyordu.
+    **Düzeltme:** Duruş, tespit kutusunun görüntü yüksekliğine oranı
+    `DUR_EN_KUCUK_BOYUT = 0.16` eşiğini geçtiğinde tetikleniyor (uzakta ≈0,05,
+    yanında 0,15-0,22); model artık `__init__` içinde yükleniyor, böylece açılış
+    mesajı doğru. Doğrulama: duruş t≈11 s'de, hız 0,5 km/h'e düşerek gerçekleşti.
+    **Ders:** "Kod çalışıyor" ile "davranış doğru" aynı şey değil; eğitilmiş model
+    simülasyona takılıp *gözle* doğrulanmadan ödev tamamlanmış sayılmamalı. Ayrıca
+    uzaklık bilgisi olmayan 2B tespitte "ne zaman" kararı için kutu boyutu tek
+    kullanılabilir yakınlık ölçüsüdür.
+
+20. **İkinci engelde araç varile çarpıp 60 s boyunca yerinde kaldı:** 120 s'lik koşuda ilk varil
+    sorunsuz geçildi, ikincisinde araç t≈132'de (32,4; 58,5) noktasında durdu; teker hızı 6-7 km/h
+    görünmesine karşın konum değişmiyordu. Lidar kaydı nedeni buldu: kaçınma t≈120'de 11,2 m'de
+    başlıyor, araç sola kaçarken varil t≈124'te **hâlâ 9,4 m ilerideyken** ±25° koniden çıkıyor ve
+    `var=False` oluyordu. Durum makinesi bunu "engel geçildi" sayıp 5 m sonra şeride dönüyor, araç
+    tam varilin önünde sağ şeride girip ona çarpıyordu. Ayrıca serbest mesafe `getCurrentSpeed()`
+    (km/h) komutundan hesaplanıyordu; gerçek yer değiştirme daha az olduğu için mesafe şişiyordu.
+    **Düzeltme:** (a) Her adımda Supervisor konumunun farkı (`math.dist`) alınarak **gerçek** kat
+    edilen mesafe ölçülüyor; (b) `KACINMA_MIN_MESAFE = 18 m` — manevra başladıktan sonra en az bu
+    kadar yol gidilmeden şeride dönülmüyor; (c) engel önde/yanda görünürken de dönüş yok;
+    (d) hedef kayma -1,6'ya, manevra hızı 8 km/h'ye çekildi ve üst sınır 22 s yapıldı.
+    Doğrulama: 260 s'lik koşuda iki engel de çarpmadan geçildi, araç takılmadı.
+    **Ders:** "Sensör görmüyor" ≠ "nesne yok"; algılama penceresinden çıkan nesne, geçilmiş
+    sayılmamalı. Konum/mesafe kararları komut edilen hıza değil, ölçülen gerçek harekete
+    dayanmalı.
+
+21. **Direksiyon tek karede tam kirisa gidiyordu (t=97.3: -0.15 → +0.45 → -0.19):** Ölçüm
+    satırı "orta çizginin göründüğü en alt satır" olarak seçiliyordu. Kesikli çizginin boşluğu
+    ROI'nin altına denk geldiğinde satır bir karede 354'ten 300'e zıplıyor; sapma ve eğim aynı
+    anda bozulup türev terimini doyuma sokuyordu. Kalıcı çare olarak ölçüm **330. satıra
+    sabitlendi** (doğrular tüm ROI'den uydurulduğu için satırda değer her zaman tanımlı) ve
+    PID çıkışına `DIREKSIYON_HIZ_SINIRI = 2.5 rad/s` hız sınırı eklendi. 200 s'lik koşuda
+    tam kilitlenme yalnızca kaçınma girişinde (gereken yer) görüldü; tek karelik sıçrama yok.
+    **Ders:** Kamera tabanlı ölçümde "en iyi" satırı her karede yeniden seçmek, ölçümün
+    sürekliliğini bozar; zaman içinde kararlı bir referans seçilmeli.
+
+22. **Araç parkurun ortasında, ışık 74 m uzaktayken kırmızıda durdu (t=95, 3 s):** 260 s'lik
+    koşuda araç (71,3; 47,8) noktasında üç saniye durdu ve ışık yeşile dönünce hareket etti.
+    Işık `(20,7; −6,7)`'de, yani 74 m uzakta; bu yüzden ilk bakışta "ışık değildir" diye
+    düşünüldü. Duruş koşulu `0 ≤ ileri = d·yön ≤ 6 m` idi: araç virajı dönerken ışık
+    neredeyse tam yana düştüğü için ileri izdüşüm 5,2 m çıkıyor ve koşul sağlanıyordu.
+    **Düzeltme:** `TRAFIK_YANAL_SINIRI = 5 m` eklendi; `|d × yön|` (yanal bileşen) da sınırın
+    altında olmalı. Gerçek duruşta yanal uzaklık ~3,15 m (ışık yol kenarında), yani pay var.
+    **Ders:** "Önümde mi?" sorusu tek bir izdüşümle yanıtlanmaz; mesafe vektörünün **hem**
+    ileri hem yanal bileşenine bakılmalı. Ayrıca iki sensörü (YOLO ve ışık) aynı karede
+    karşılaştırmadan "hangi modül durdurdu?" diye tahmin etmek yanıltıcı oldu; log'a duruş
+    nedenini yazdırmak gerekliydi.
 
 > Not: Bu dosya proje ilerledikçe güncellenecek; her önemli adımda (şerit takibi, veri toplama,
 > etiketleme, YOLO eğitimi, engel kaçınma) yeni satır eklenecek.

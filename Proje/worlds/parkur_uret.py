@@ -347,10 +347,16 @@ Solid {
 
 
 def trafik_isigi_bloku(noktalar):
-    """Kirmizi yanan, yalnizca sahne elemani olan trafik isigi."""
+    """Kirmizi/yesil donusen, kontrolcunun okudugu trafik isigi.
+
+    Lambalarin her biri ayri bir `Solid` ve `DEF` adiyla uretilir; controller
+    Supervisor API'siyle (`getFromDef`) bu lambalarin `emissiveColor`
+    alanini degistirerek isigi yakar/sondurur. Isik lojik olarak kirmiziyken
+    arac yaklasirsa durur, yesilken gecer.
+    """
     x, y, aci = yan_konum(noktalar, TRAFIK_ISIGI_MESAFESI, TRAFIK_ISIGI_YAN_OFFSET)
     yaw = aci + math.pi
-    return """Solid {
+    return """DEF TRAFIK_ISIGI Solid {
   name "trafik_isigi"
   translation %(x).3f %(y).3f %(zemin).3f
   children [
@@ -371,29 +377,30 @@ def trafik_isigi_bloku(noktalar):
           appearance PBRAppearance { baseColor 0.08 0.09 0.10 roughness 0.8 metalness 0.2 }
           geometry Box { size 0.16 0.42 1.05 }
         }
-        Transform {
+        Solid {
+          name "isik_kirmizi"
           translation 0.09 0 0.31
           children [
             Shape {
-              appearance PBRAppearance { baseColor 0.85 0.05 0.05 emissiveColor 0.9 0.05 0.05 roughness 0.3 }
+              appearance DEF ISIK_KIRMIZI_GORUNUM PBRAppearance {
+                baseColor 0.85 0.05 0.05
+                emissiveColor 0.9 0.05 0.05
+                roughness 0.3
+              }
               geometry Sphere { radius 0.12 }
             }
           ]
         }
-        Transform {
-          translation 0.09 0 0.00
-          children [
-            Shape {
-              appearance PBRAppearance { baseColor 0.25 0.08 0.02 roughness 0.5 }
-              geometry Sphere { radius 0.12 }
-            }
-          ]
-        }
-        Transform {
+        Solid {
+          name "isik_yesil"
           translation 0.09 0 -0.31
           children [
             Shape {
-              appearance PBRAppearance { baseColor 0.05 0.18 0.06 roughness 0.5 }
+              appearance DEF ISIK_YESIL_GORUNUM PBRAppearance {
+                baseColor 0.05 0.18 0.06
+                emissiveColor 0 0 0
+                roughness 0.5
+              }
               geometry Sphere { radius 0.12 }
             }
           ]
@@ -452,6 +459,46 @@ def engel_bloklari(noktalar):
             % {"sira": sira, "x": x, "y": y, "zemin": YOL_Z}
         )
     return "\n\n".join(parcalar)
+
+
+def zemin_kaplama_bloku(noktalar):
+    """Yolun altina gorunmez, duz ve STATIK bir fizik yuzeyi koyar.
+
+    Webots `Road` protosu yalnizca goruntudur; araba fiziksel olarak zemine
+    (`Floor`, z=0) oturur. Yol yuzeyi ise z-fighting'i onlemek icin
+    `YOL_Z = 0.03` kadar yukaridadir. Bu yuzden tekerlekler asfalta 3 cm
+    gomuluyordu. Bu Solid'in gorunusu yoktur; yalnizca `boundingObject`
+    kutusu vardir ve ust yuzeyi tam olarak yol seviyesine (`YOL_Z`) gelir,
+    boylece araba tekerlekleri asfalta basar.
+
+    ONEMLI: `physics` alani BILEREK yok. Webots'ta `physics` alani olan bir
+    Solid dinamik govdedir; `density -1` onu statik yapmaz (kutle ~1 kg olur
+    ve yerçekimiyle duser). Fizik alani olmayan Solid ise statiktir ve
+    çarpışır. Ilk denemede `physics Physics { density -1 }` yazildigi icin
+    platform yerçekimiyle dusup hiçbir ise yaramamisti.
+    """
+    xs = [p[0] for p in noktalar]
+    ys = [p[1] for p in noktalar]
+    merkez_x = (min(xs) + max(xs)) / 2.0
+    merkez_y = (min(ys) + max(ys)) / 2.0
+    # Parkuru rahat kapsayacak kadar buyuk (kenar bosluklari dâhil)
+    genislik = (max(xs) - min(xs)) + 40.0
+    derinlik = (max(ys) - min(ys)) + 40.0
+    kalinlik = 0.20
+    # Kutunun merkezi oyle secilir ki UST yuzeyi YOL_Z olsun
+    return """Solid {
+  name "zemin_kaplama"
+  translation %.3f %.3f %.3f
+  children [ ]
+  boundingObject Box { size %.1f %.1f %.2f }
+}""" % (
+        merkez_x,
+        merkez_y,
+        YOL_Z - kalinlik / 2.0,
+        genislik,
+        derinlik,
+        kalinlik,
+    )
 
 
 def dunya_yaz(noktalar, baslangic):
@@ -548,11 +595,12 @@ Road {
 
 %(nesneler)s
 
-BmwX5 {
+DEF ARAC BmwX5 {
   translation %(arac_x).3f %(arac_y).3f %(arac_z).3f
   rotation 0 0 1 %(arac_aci).5f
   name "robotaksi"
   controller "robotaksi"
+  supervisor TRUE
   color 0.10 0.32 0.72
   windshieldWipers FALSE
   sensorsSlotTop [
@@ -571,7 +619,6 @@ BmwX5 {
         occlusion 0
         frameColor 1 0 0
         frameThickness 2
-        segmentation TRUE
       }
     }
     Lidar {
@@ -644,6 +691,7 @@ BmwX5 {
         "lidar_egim": LIDAR_EGIM,
         "nesneler": "\n\n".join(
             [
+                zemin_kaplama_bloku(noktalar),
                 trafik_isigi_bloku(noktalar),
                 tabela_bloklari(noktalar),
                 engel_bloklari(noktalar),

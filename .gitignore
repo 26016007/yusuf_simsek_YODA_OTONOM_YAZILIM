@@ -9,8 +9,16 @@ yusmek.txt
 # Veri seti ve egitim ciktilari repoya girmez (PDF: buyuk dosyalar)
 Proje/veri/dataset/
 Proje/veri/ham/
+Proje/veri/images/
+Proje/veri/labels/
 Proje/veri/runs/
 Proje/model/runs/
 
+# Odev 5: video YouTube/Drive linki olarak verilir
+Proje/video/*.mp4
+
 yolov8n.pt
 Proje/veri/_eski/
+
+# Webots arayuz durum dosyalari
+*.wbproj
