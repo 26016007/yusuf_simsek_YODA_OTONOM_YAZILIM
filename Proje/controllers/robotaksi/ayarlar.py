@@ -75,13 +75,13 @@ DIREKSIYON_HIZ_SINIRI = 2.5  # rad/s, direksiyonun bir karede en fazla degisimi
 INTEGRAL_SONUM = 0.9         # serit kaybolunca integral teriminin sonum katsayisi
 
 # --- Hiz kontrolu ---
-TABAN_HIZ = 11.0             # km/s
-VIRAJ_HIZI = 5.0             # km/s, virajda
+TABAN_HIZ = 11.0             # km/h
+VIRAJ_HIZI = 5.0             # km/h, virajda
 VIRAJ_EGIM_OLCEGI = 1.2      # egim bu degere bolunerek 0-1 viraj siddeti olur
-ENGEL_YAVAS_HIZ = 8.0        # km/s, engel yaklasirken / kacinma manevrasi boyunca
+ENGEL_YAVAS_HIZ = 8.0        # km/h, engel yaklasirken / kacinma manevrasi boyunca
 DUR_HIZI = 0.0
 MAKS_HIZ = 14.0
-HIZ_IVMESI = 4.0             # km/s^2, hizin hedefe yaklasma hizi
+HIZ_IVMESI = 4.0             # km/h/s, hizin hedefe yaklasma hizi
 FREN_GUCU = 0.6              # 0-1, DUR sirasinda fren siddeti
 
 # --- Engel kacma (lidar) ---
@@ -185,5 +185,5 @@ SERIT_TESHIS = os.environ.get("ROBOTAKSI_SERIT_DEBUG", "0") == "1"
 RAPOR_ARALIGI = 1.0  # s, konsola durum satiri yazma araligi
 
 # --- Arac ---
-ARAC_HIZ_BIRIMI = "km/s"
+ARAC_HIZ_BIRIMI = "km/h"
 

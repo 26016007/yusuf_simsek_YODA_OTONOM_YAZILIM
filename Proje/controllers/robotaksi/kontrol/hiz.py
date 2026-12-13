@@ -18,7 +18,7 @@ class HizKontrolcusu(object):
         return max(alt, min(ust, deger))
 
     def hedef_hiz(self, egim, engel_bilgisi, duruyor=False, kacinma=False):
-        """Durum bilgisinden istenen hizi (km/s) hesaplar."""
+        """Durum bilgisinden istenen hizi (km/h) hesaplar."""
         if duruyor:
             return ayarlar.DUR_HIZI
 
