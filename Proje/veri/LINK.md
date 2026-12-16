@@ -14,15 +14,19 @@ Bu klasörde yalnızca küçük yardımcı betikler ve belgeler tutulur; `images
 
 ## Bağlantı
 
-**<https://drive.google.com/…>**  ⬅️ *yüklenecek: Google Drive / Kaggle / HuggingFace paylaşım linki*
+**<https://drive.google.com/file/d/1fQUu4rz6HYUZ19GJCaGRRUqA6Mtc5keX/view?usp=drive_link>**
 
-> Not: Arşiv yüklendikten sonra bu satır ve `26016007_proje.md` içindeki §5 / §9
-> bağlantıları aynı adresle güncellenmelidir.
+Google Drive arşivi: `robotaksi_veriseti.zip` (207 görüntü + 207 etiket, 5,9 MB).
+Paylaşım "bağlantıya sahip olan herkes" olarak açıktır; arşiv doğrudan indirme
+bağlantısıyla da indirilebilir:
+`https://drive.google.com/uc?export=download&id=1fQUu4rz6HYUZ19GJCaGRRUqA6Mtc5keX`.
+`26016007_proje.md` içindeki §5 / §9 bağlantıları aynı adrestir.
 
 ## Yeniden eğitim için kullanımı
 
-1. Arşivi indirip `Proje/veri/images/` ve `Proje/veri/labels/` olarak açın
-   (dosya adları birebir eşleşmelidir: `kare_00012.35.jpg` ↔ `kare_00012.35.txt`).
+1. Arşivi `Proje/veri/` klasörünün içine çıkarın; zip kökünde `images/` ve `labels/`
+   klasörleri vardır (`Proje/veri/images/`, `Proje/veri/labels/`).
+   Dosya adları birebir eşleşmelidir: `kare_20000_00000.06.jpg` ↔ `kare_20000_00000.06.txt`.
 2. `python Proje/model/egit.py` komutunu çalıştırın; betik veriyi %80/%20 olarak
    böler, `Proje/veri/dataset/` altında ultralytics düzenini kurar ve eğitir.
 3. Çıkan `best.pt` dosyasını `Proje/model/best.pt` üzerine kopyalayın.

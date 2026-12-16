@@ -12,10 +12,12 @@ YouTube veya Google Drive bağlantısı olarak raporda verilir.
 
 ## Bağlantı
 
-**<https://youtu.be/…>**  ⬅️ *yüklenecek: YouTube (tercih) veya Google Drive paylaşım linki*
+**<https://drive.google.com/file/d/10aKUoRkfLN3m-9qsd_L399Gm263wcERj/view?usp=drive_link>**
 
-> Not: Video yüklendikten sonra bu satır ve `26016007_proje.md` §9 bağlantısı
-> aynı adresle güncellenmelidir.
+Google Drive bağlantısı (`robotaksi.mp4`, 17,3 MB); paylaşım "bağlantıya sahip olan
+herkes" olarak açıktır. Doğrudan indirme:
+`https://drive.google.com/uc?export=download&id=10aKUoRkfLN3m-9qsd_L399Gm263wcERj`.
+`26016007_proje.md` §9 bağlantısı aynı adrestir.
 
 ## Yeniden üretimi
 
