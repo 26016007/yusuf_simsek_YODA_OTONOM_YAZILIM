@@ -51,8 +51,9 @@ Sınıf indeksleri `Proje/controllers/robotaksi/ayarlar.py` içindeki
 
 ## Repoda tutulmaz
 
-Bu veri seti (277 görüntü + 291 etiket) **ödev şartı gereği depoya yüklenmez**
-(toplam ≈8,7 MB). `Proje/.gitignore` ve depo kökündeki `.gitignore` içindeki
+Bu veri seti (207 görüntü + 221 etiket; yakın kopya kareler ayıklandı, ayrıntı
+[`LINK.md`](LINK.md)) **ödev şartı gereği depoya yüklenmez**
+(toplam ≈6,5 MB). `Proje/.gitignore` ve depo kökündeki `.gitignore` içindeki
 `veri/images/` ve `veri/labels/` desenleri bu klasörleri takip dışında tutar.
 Arşiv, [`LINK.md`](LINK.md) dosyasındaki bağlantıdan indirilip aynı klasör
 yapısına açılarak eğitim yeniden üretilebilir; dosyalar yerel diskte durmaya

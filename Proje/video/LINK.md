@@ -5,9 +5,10 @@ YouTube veya Google Drive bağlantısı olarak raporda verilir.
 
 | Alan | Değer |
 |---|---|
-| Süre | 178,6 s (≈3 dk) — istenen 2–5 dk aralığında |
-| Çözünürlük | 1280×720, 30 fps |
-| İçerik | Şerit takibi (hata/şerit çizgileri), 5 tabelanın YOLO ile tanınması, iki varilden lidar ile kaçınma, kuş bakışı pencere |
+| Süre | 146,9 s (≈2 dk 27 sn) — istenen 2–5 dk aralığında |
+| Çözünürlük | 1280×960, 10 fps (kamera 640×480, 10 fps; `video_uret.py --olcek 2` ile büyütüldü) |
+| İçerik | Şerit takibi (hata/şerit çizgileri), 5 tabelanın YOLO ile tanınması, iki varilden lidar ile kaçınma, kuş bakışı pencere (koyu gri asfalt + yeşil şerit çizgileri + kırmızı araç ekseni) |
+| Boyut | 17,3 MB |
 
 ## Bağlantı
 

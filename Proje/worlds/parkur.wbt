@@ -416,7 +416,7 @@ DEF TRAFIK_ISIGI Solid {
 }
 
 Solid {
-  name "direk_dur"
+  name "direk_00_dur"
   translation 31.488 -13.326 0.030
   children [
     Transform {
@@ -439,7 +439,7 @@ Solid {
 }
 
 Solid {
-  name "tabela_dur"
+  name "tabela_00_dur"
   model "dur"
   translation 31.488 -13.326 2.08
   rotation 0 0 1 2.90480
@@ -465,7 +465,7 @@ Solid {
 }
 
 Solid {
-  name "direk_saga_donulmez"
+  name "direk_01_saga_donulmez"
   translation 75.097 -8.312 0.030
   children [
     Transform {
@@ -488,7 +488,7 @@ Solid {
 }
 
 Solid {
-  name "tabela_saga_donulmez"
+  name "tabela_01_saga_donulmez"
   model "saga_donulmez"
   translation 75.097 -8.312 2.08
   rotation 0 0 1 3.90480
@@ -514,7 +514,7 @@ Solid {
 }
 
 Solid {
-  name "direk_sola_mecburi"
+  name "direk_02_sola_mecburi"
   translation 80.932 40.057 0.030
   children [
     Transform {
@@ -537,7 +537,7 @@ Solid {
 }
 
 Solid {
-  name "tabela_sola_mecburi"
+  name "tabela_02_sola_mecburi"
   model "sola_mecburi"
   translation 80.932 40.057 2.08
   rotation 0 0 1 4.90487
@@ -563,8 +563,8 @@ Solid {
 }
 
 Solid {
-  name "direk_saga_mecburi"
-  translation 14.228 65.100 0.030
+  name "direk_03_saga_mecburi"
+  translation 53.879 56.313 0.030
   children [
     Transform {
       translation 0 0 1.05
@@ -586,9 +586,9 @@ Solid {
 }
 
 Solid {
-  name "tabela_saga_mecburi"
+  name "tabela_03_saga_mecburi"
   model "saga_mecburi"
-  translation 14.228 65.100 2.08
+  translation 53.879 56.313 2.08
   rotation 0 0 1 6.28319
   recognitionColors [ 1 1 0 ]
   children [
@@ -612,7 +612,56 @@ Solid {
 }
 
 Solid {
-  name "direk_sola_donulmez"
+  name "direk_04_sola_mecburi"
+  translation 14.228 65.100 0.030
+  children [
+    Transform {
+      translation 0 0 1.05
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.55 0.57 0.60
+            roughness 0.5
+            metalness 0.6
+          }
+          geometry Cylinder {
+            radius 0.045
+            height 2.1
+          }
+        }
+      ]
+    }
+  ]
+}
+
+Solid {
+  name "tabela_04_sola_mecburi"
+  model "sola_mecburi"
+  translation 14.228 65.100 2.08
+  rotation 0 0 1 6.28319
+  recognitionColors [ 1 0 1 ]
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.9 0.9
+        baseColorMap ImageTexture {
+          url [ "textures/sola_mecburi.png" ]
+        }
+        roughness 0.45
+        metalness 0
+      }
+      geometry Box {
+        size 0.02 0.90 0.90
+      }
+    }
+  ]
+  boundingObject Box {
+    size 0.02 0.90 0.90
+  }
+}
+
+Solid {
+  name "direk_05_saga_donulmez"
   translation -20.110 32.800 0.030
   children [
     Transform {
@@ -635,10 +684,59 @@ Solid {
 }
 
 Solid {
-  name "tabela_sola_donulmez"
-  model "sola_donulmez"
+  name "tabela_05_saga_donulmez"
+  model "saga_donulmez"
   translation -20.110 32.800 2.08
   rotation 0 0 1 1.57080
+  recognitionColors [ 0 1 0 ]
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.9 0.9
+        baseColorMap ImageTexture {
+          url [ "textures/saga_donulmez.png" ]
+        }
+        roughness 0.45
+        metalness 0
+      }
+      geometry Box {
+        size 0.02 0.90 0.90
+      }
+    }
+  ]
+  boundingObject Box {
+    size 0.02 0.90 0.90
+  }
+}
+
+Solid {
+  name "direk_06_sola_donulmez"
+  translation -4.415 -4.611 0.030
+  children [
+    Transform {
+      translation 0 0 1.05
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.55 0.57 0.60
+            roughness 0.5
+            metalness 0.6
+          }
+          geometry Cylinder {
+            radius 0.045
+            height 2.1
+          }
+        }
+      ]
+    }
+  ]
+}
+
+Solid {
+  name "tabela_06_sola_donulmez"
+  model "sola_donulmez"
+  translation -4.415 -4.611 2.08
+  rotation 0 0 1 2.92987
   recognitionColors [ 0 0 1 ]
   children [
     Shape {

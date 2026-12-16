@@ -20,17 +20,17 @@
 | `Proje/controllers/robotaksi/algilama/` | ✅ var | `serit.py`, `tabela.py`, `engel.py`, `trafik.py`, `__init__.py` |
 | `Proje/controllers/robotaksi/kontrol/` | ✅ var | `direksiyon.py`, `hiz.py`, `__init__.py` |
 | `Proje/veri/` | ✅ var | `denetle.py`, `README.md`, `LINK.md`, `denetim.md`, `_eski/` (yerel) |
-| `Proje/veri/images/` | ✅ var (yerel) | 277 görüntü (≈8,7 MB); ödev şartı gereği repoda değil |
-| `Proje/veri/labels/` | ✅ var (yerel) | 277 etiket dosyası, 291 kutu, YOLO formatı; repoda değil |
+| `Proje/veri/images/` | ✅ var (yerel) | 207 görüntü (≈6,5 MB, yakın kopyalar ayıklandı); ödev şartı gereği repoda değil |
+| `Proje/veri/labels/` | ✅ var (yerel) | 207 etiket dosyası, 221 kutu, YOLO formatı; repoda değil |
 | `Proje/model/` | ✅ var | `egit.py`, `degerlendir.py`, `best.pt`, `sonuc/`, `sonuclar.md` |
-| `Proje/model/best.pt` | ✅ var | 60 epoch eğitilmiş YOLOv8n (6,2 MB); mAP50 = 0,869 |
-| `Proje/video/robotaksi.mp4` | ✅ var (yerel) | 178,6 s sürüş videosu (8,5 MB); ödev şartı gereği repoda değil, [`video/LINK.md`](../video/LINK.md) bağlantısı verilir |
+| `Proje/model/best.pt` | ✅ var | 60 epoch eğitilmiş YOLOv8n (6,2 MB); mAP50 = 0,837 |
+| `Proje/video/robotaksi.mp4` | ✅ var (yerel) | 146,9 s sürüş videosu (17,3 MB, 1280×960, 10 fps); ödev şartı gereği repoda değil, [`video/LINK.md`](video/LINK.md) bağlantısı verilir |
 | `Proje/26016007_proje.md` | ✅ var | Proje raporu |
 | `Proje/yz_gunlugu.md` | ✅ var | Yapay zekâ günlüğü |
 | `README.md` (depo kökü) | ✅ var | Ödev 5 bölümü eklendi, eski Git/GitHub notları korundu |
 
 **Sonuç:** Ödev 5'in istediği klasör iskeleti (worlds, controllers/robotaksi/{algilama,kontrol}, veri, model) eksiksizdir.
-Eğitilmiş model (`best.pt`) repoda tutulur; veri seti (277 görüntü + 291 etiket) ve sürüş videosu ödev şartı gereği repoya **konmaz**, bağlantıları `veri/LINK.md` ve `video/LINK.md` dosyalarında verilir.
+Eğitilmiş model (`best.pt`) repoda tutulur; veri seti (207 görüntü + 221 etiket) ve sürüş videosu ödev şartı gereği repoya **konmaz**, bağlantıları `veri/LINK.md` ve `video/LINK.md` dosyalarında verilir.
 
 ---
 

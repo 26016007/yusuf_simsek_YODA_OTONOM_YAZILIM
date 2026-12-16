@@ -97,7 +97,7 @@ $env:ROBOTAKSI_SURE="150"            # 150 s surus -> 150 s (2.5 dk) video
 
 ## Video repoda tutulmaz
 
-`robotaksi.mp4` (8,5 MB, 178,6 s) **ödev şartı gereği depoya yüklenmez**;
+`robotaksi.mp4` (17,3 MB, 146,9 s; 1280×960, 10 fps — `--olcek 2` ile üretildi) **ödev şartı gereği depoya yüklenmez**;
 YouTube (tercih) veya Google Drive bağlantısı olarak verilir. Bağlantı
 [`LINK.md`](LINK.md) dosyasında ve rapordaki §9'da tutulur. `.gitignore`
 içindeki `*.mp4` deseni hem bu dosyayı hem de yeni kayıt sırasında oluşan

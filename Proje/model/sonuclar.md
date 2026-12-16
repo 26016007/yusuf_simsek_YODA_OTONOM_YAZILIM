@@ -1,9 +1,9 @@
 # YOLO Degerlendirme Sonuclari
 
-- Tarih: 2026-12-10 19:24
+- Tarih: 2026-12-13 13:20
 - Model: `C:\Users\yusuf\yusuf_simsek_YODA_OTONOM_YAZILIM\Proje\model\best.pt`
 - Veri seti: `C:\Users\yusuf\yusuf_simsek_YODA_OTONOM_YAZILIM\Proje\veri`
-- Veri seti boyutu: train 222, val 55 goruntu (kaynak images/ toplam 277)
+- Veri seti boyutu: train 166, val 41 goruntu (kaynak images/ toplam 207)
 - Gorsel boyutu: 416, guven esigi: 0.001, IoU esigi: 0.70
 
 ## Komut
@@ -16,20 +16,20 @@ python Proje/model/degerlendir.py
 
 | Metrik | Deger |
 |---|---|
-| Precision | 0.9850 |
-| Recall | 0.8720 |
-| mAP50 | 0.8693 |
-| mAP50-95 | 0.7874 |
+| Precision | 0.9803 |
+| Recall | 0.8177 |
+| mAP50 | 0.8366 |
+| mAP50-95 | 0.7421 |
 
 ## Sinif bazinda
 
 | Sinif | Precision | Recall | mAP50 | mAP50-95 |
 |---|---|---|---|---|
-| dur | 0.9861 | 0.7333 | 0.7327 | 0.6918 |
-| saga_donulmez | 0.9963 | 0.8750 | 0.8713 | 0.6896 |
-| sola_donulmez | 0.9626 | 1.0000 | 1.0000 | 0.9752 |
-| saga_mecburi | 0.9850 | 0.9333 | 0.9307 | 0.8309 |
-| sola_mecburi | 0.9954 | 0.8182 | 0.8119 | 0.7496 |
+| dur | 0.9638 | 0.7500 | 0.7525 | 0.7030 |
+| saga_donulmez | 0.9920 | 0.8462 | 0.8416 | 0.7222 |
+| sola_donulmez | 0.9764 | 0.8333 | 0.8317 | 0.7599 |
+| saga_mecburi | 0.9979 | 0.9091 | 0.9010 | 0.8140 |
+| sola_mecburi | 0.9714 | 0.7500 | 0.8564 | 0.7116 |
 
 Not: val bolumunde hic bulunmayan siniflar tabloda yer almaz; mAP degeri tek basina kucuk val kumesinde dalgalanir.
 

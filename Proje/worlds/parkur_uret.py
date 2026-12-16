@@ -37,12 +37,20 @@ HASSAS_ADIM = 0.02                  # egri uretirken integrasyon adimi
 
 # --- Parkur uzerindeki nesneler ---
 # (doku dosyasinin adi, yol uzerindeki mesafe)
+# Her tabela, yolun o noktadan SONRA giden yonune uygun secilir:
+#   saga_mecburi / sola_donulmez  -> ileride SAGA viraj var
+#   sola_mecburi / saga_donulmez  -> ileride SOLA viraj var
+# Yolun viraj yonleri (parkur_uret ciktisindan):
+#   13-27 SAG, 28-42 SOL, 61-91 SOL, 115-144 SOL, 153-168 SAG,
+#   168-183 SOL, 202-231 SOL, 255-278 SOL
 TABELALAR = [
-    ("dur", 35.0),
-    ("saga_donulmez", 75.0),
-    ("sola_mecburi", 120.0),
-    ("saga_mecburi", 190.0),
-    ("sola_donulmez", 240.0),
+    ("dur", 35.0),              # 42-61 duz: DUR, sonra duz devam
+    ("saga_donulmez", 75.0),    # 61-91 SOL viraj icinde: saga donus yok
+    ("sola_mecburi", 120.0),    # 115-144 SOL viraj: sola mecburi
+    ("saga_mecburi", 148.0),    # 153-168 SAG viraj oncesi
+    ("sola_mecburi", 190.0),    # 202-231 SOL viraj oncesi (2. engelden sonra)
+    ("saga_donulmez", 240.0),   # 255-278 SOL viraj oncesi: saga donus yok
+    ("sola_donulmez", 278.0),   # tur kapanisindan sonra 13-27 SAG viraj
 ]
 TABELA_YAN_OFFSET = YOL_GENISLIGI / 2.0 + 1.6   # tabelanin yol kenarindan uzakligi
 TABELA_PLAKA_YUKSEKLIGI = 2.05                   # plaka merkezinin yerden yuksekligi
@@ -279,13 +287,13 @@ def tabela_bloklari(noktalar):
     setinin otomatik etiketlenmesinde kullanilir.
     """
     parcalar = []
-    for ad, mesafe in TABELALAR:
+    for sira, (ad, mesafe) in enumerate(TABELALAR):
         x, y, aci = yan_konum(noktalar, mesafe, TABELA_YAN_OFFSET)
         # plakanin on yuzu gelen araca bakar: +x ekseni yolun tersine cevrilir
         yaw = aci + math.pi
         parcalar.append(
             """Solid {
-  name "direk_%(ad)s"
+  name "direk_%(sira)02d_%(ad)s"
   translation %(x).3f %(y).3f %(zemin).3f
   children [
     Transform {
@@ -308,7 +316,7 @@ def tabela_bloklari(noktalar):
 }
 
 Solid {
-  name "tabela_%(ad)s"
+  name "tabela_%(sira)02d_%(ad)s"
   model "%(ad)s"
   translation %(x).3f %(y).3f %(yukseklik).2f
   rotation 0 0 1 %(yaw).5f
@@ -333,6 +341,7 @@ Solid {
   }
 }"""
             % {
+                "sira": sira,
                 "ad": ad,
                 "x": x,
                 "y": y,

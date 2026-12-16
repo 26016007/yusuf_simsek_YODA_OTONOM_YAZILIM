@@ -6,10 +6,11 @@ Bu klasörde yalnızca küçük yardımcı betikler ve belgeler tutulur; `images
 
 | Alan | Değer |
 |---|---|
-| Görüntü sayısı | 277 (640×480 JPEG) |
-| Etiket sayısı | 291 sınır kutusu (YOLO formatı) |
-| Sınıflar | `dur` 55, `saga_donulmez` 75, `sola_donulmez` 28, `saga_mecburi` 80, `sola_mecburi` 53 |
-| Toplam boyut | ≈8,7 MB (sıkıştırılmış arşiv) |
+| Görüntü sayısı | 207 (640×480 JPEG) |
+| Etiket sayısı | 221 sınır kutusu (YOLO formatı) |
+| Sınıflar | `dur` 38, `saga_donulmez` 65, `sola_donulmez` 20, `saga_mecburi` 63, `sola_mecburi` 35 |
+| Toplam boyut | ≈6,5 MB (sıkıştırılmış arşiv) |
+| Ayıklama | Yakın kopya kareler çıkarıldı: 64×48 gri küçültme üzerinde ortalama mutlak fark ≤ 0,8 olan kareler aynı küme sayıldı, her kümeden en fazla 2 temsilci tutuldu (277 → 207 görüntü, 291 → 221 kutu). |
 
 ## Bağlantı
 

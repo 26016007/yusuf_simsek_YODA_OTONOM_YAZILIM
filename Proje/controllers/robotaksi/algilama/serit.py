@@ -138,17 +138,30 @@ def _noktalari_topa(asfalt, cizgi, upt, alt):
     return sag_nokta, orta_nokta
 
 
-def _kus_bakisi(mask):
-    """Maskenin perspektif donusumunu (kus bakisi) uretir."""
+def _kus_bakisi(asfalt, cizgi):
+    """Asfalt ve serit cizgisi maskelerinden kus bakisi goruntusu uretir.
+
+    Onceden yalnizca asfalt maskesi donduruluyordu; yolun tamami asfalt
+    cikinca pencere bembeyaz kaliyor ve hicbir bilgi vermiyordu. Artik
+    asfalt koyu gri zemine, serit cizgileri yesile boyanir; merkezde arac
+    ekseni kirmizi cizgiyle isaretlenir.
+    """
     kose = np.float32(ayarlar.PERSPEKTIF_KOSELER)
+    boyut = ayarlar.KUS_BAKISI_BOYUT
     hedef = np.float32([
-        [0, ayarlar.KUS_BAKISI_BOYUT[1]],
-        [ayarlar.KUS_BAKISI_BOYUT[0], ayarlar.KUS_BAKISI_BOYUT[1]],
-        [ayarlar.KUS_BAKISI_BOYUT[0], 0],
+        [0, boyut[1]],
+        [boyut[0], boyut[1]],
+        [boyut[0], 0],
         [0, 0],
     ])
     h = cv2.getPerspectiveTransform(kose, hedef)
-    return cv2.warpPerspective(mask, h, ayarlar.KUS_BAKISI_BOYUT)
+    zemin = cv2.warpPerspective(asfalt * 70, h, boyut)
+    cizgiler = cv2.warpPerspective(cizgi * 255, h, boyut)
+    goruntu = cv2.cvtColor(zemin, cv2.COLOR_GRAY2BGR)
+    goruntu[cizgiler > 100] = (0, 255, 0)
+    cv2.line(goruntu, (boyut[0] // 2, 0), (boyut[0] // 2, boyut[1]),
+             (0, 0, 255), 1)
+    return goruntu
 
 
 def _hedef(sag_k, orta_k, satir):
@@ -176,7 +189,7 @@ def algila(kare, son_serit=None):
     alt = max(upt + 10, min(ayarlar.SERIT_ROI_ALT, kare.shape[0] - 1))
 
     asfalt, cizgi = _maskeler(kare)
-    kus = _kus_bakisi(cv2.cvtColor(asfalt * 255, cv2.COLOR_GRAY2BGR))
+    kus = _kus_bakisi(asfalt, cizgi)
     sag_nokta, orta_nokta = _noktalari_topa(asfalt, cizgi, upt, alt)
 
     sag_k = _dogru_uyarla(sag_nokta, ayarlar.MIN_KENAR_SATIR)

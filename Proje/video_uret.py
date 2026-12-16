@@ -54,14 +54,15 @@ def _fps_bul(zamanlar, varsayilan=5.0):
     return max(1.0, min(30.0, 1.0 / ortanca))
 
 
-def _kus_ekle(kare, kus_yolu):
+def _kus_ekle(kare, kus_yolu, olcek=1.0):
     """Kamera goruntusunun sag alt kosesine kus bakisi penceresini ekler."""
     kus = cv2.imread(kus_yolu, cv2.IMREAD_COLOR)
     if kus is None:
         return kare
     h, w = kare.shape[:2]
-    olcek = KUS_GENISLIK / float(max(1, kus.shape[1]))
-    yeni = (KUS_GENISLIK, max(1, int(round(kus.shape[0] * olcek))))
+    hedef_genislik = max(1, int(round(KUS_GENISLIK * olcek)))
+    olcek = hedef_genislik / float(max(1, kus.shape[1]))
+    yeni = (hedef_genislik, max(1, int(round(kus.shape[0] * olcek))))
     kucuk = cv2.resize(kus, yeni, interpolation=cv2.INTER_NEAREST)
     if kucuk.shape[0] > h - 2 * KENAR:
         olcek = (h - 2 * KENAR) / float(kucuk.shape[0])
@@ -72,8 +73,8 @@ def _kus_ekle(kare, kus_yolu):
     y = max(0, h - kh - KENAR)
     kare[y:y + kh, x:x + kw] = kucuk
     cv2.rectangle(kare, (x - 1, y - 1), (x + kw, y + kh), (255, 255, 255), 1)
-    cv2.putText(kare, "kus bakisi", (x + 4, y + 16), cv2.FONT_HERSHEY_SIMPLEX,
-                0.45, (255, 255, 255), 1)
+    cv2.putText(kare, "kus bakisi", (x + 4, y + int(16 * olcek)),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.45 * olcek, (255, 255, 255), 1)
     return kare
 
 
@@ -84,6 +85,8 @@ def main():
     ayr.add_argument("--fps", type=float, default=0.0, help="0 = otomatik")
     ayr.add_argument("--kus", type=int, default=1, help="1: kus bakisi penceresini ekle")
     ayr.add_argument("--kare-siniri", type=int, default=0, help="0 = hepsi")
+    ayr.add_argument("--olcek", type=float, default=1.0,
+                     help="cikti buyutme carpani (2 = 1280x960)")
     args = ayr.parse_args()
 
     if not os.path.isdir(args.klasor):
@@ -106,6 +109,9 @@ def main():
         print("HATA: ilk kare okunamadi -> %s" % kareler[0][1])
         return 2
     h, w = ilk.shape[:2]
+    if args.olcek and args.olcek != 1.0:
+        w = int(round(w * args.olcek))
+        h = int(round(h * args.olcek))
 
     klasor = os.path.dirname(os.path.abspath(args.cikis))
     if klasor and not os.path.isdir(klasor):
@@ -122,11 +128,12 @@ def main():
         if kare is None:
             continue
         if kare.shape[1] != w or kare.shape[0] != h:
-            kare = cv2.resize(kare, (w, h))
+            kare = cv2.resize(kare, (w, h),
+                              interpolation=cv2.INTER_CUBIC)
         if args.kus:
             eslesen = kusler.get(zaman)
             if eslesen:
-                kare = _kus_ekle(kare, eslesen)
+                kare = _kus_ekle(kare, eslesen, args.olcek)
         yazici.write(kare)
         yazilan += 1
         if yazilan % 50 == 0:
