@@ -17,6 +17,9 @@ Proje/model/runs/
 # Odev 5: video YouTube/Drive linki olarak verilir
 Proje/video/*.mp4
 
+# Veri seti arsivi (Drive'a yuklenir, repoya girmez)
+Proje/*.zip
+
 yolov8n.pt
 Proje/veri/_eski/
 
